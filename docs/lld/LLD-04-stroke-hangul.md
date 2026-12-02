@@ -1,7 +1,8 @@
 # LLD-04 방향 긋기 판정과 한글 조합
 
 - 대응 HLD 절: 4장(4.2 변 통과 판정, 4.4 HangulComposer)
-- 버전 **0.39** (2026-11-15)
+- 버전 **0.40** (2026-12-02)
+- 0.40(FSS#160, SRS 0.99 FR-HGL-02·FR-HGL-02a(삭제)·FR-TAP-02c·02f(삭제), HLD 0.92 4.4): 7.2 — 겹받침 자모 하나를 한 번에 받던 갈래(0.29, 이슈 #242: `step`의 `Consonant(겹받침)` → `compound()`, `vowel()`의 "낱자 겹받침 + 모음" 갈래)를 **지웠다**. 그 이벤트를 내던 두벌식 겹받침 긋기·짝 키에서 손 떼기가 SRS 0.99에서 빠져 들어오는 길이 없다. 그래도 `Consonant(c)`의 c가 겹받침(`SPLIT_JONG`의 키)이면 조합하지 않고 오류를 한 번 보고하고 무시한다(D-09 — 글자 상태 그대로). 겹받침은 자음 이어 치기(`consonant()`의 `COMPOUND_JONG` 갈래, 그대로)로만 만든다. 7.4 표의 "낱자 겹받침" 줄은 생기지 않는 상태가 되어 기록으로 둔다. 시험 HC-60·HC-61 새 기대, HC-70·HC-72의 낱자 줄 지움(LLD-11 0.73)
 - 0.39(FSS#110 후속 오너 결정 "괘는 지우면 고가 되어야해", SRS 0.93 FR-HGL-04f ③·TBD-39 ②, HLD 0.86 4.4): 7.4 — `VOWEL_STEPS`의 ㅙ·ㅞ를 두 단계로(ㅙ [ㅗ, ㅙ], ㅞ [ㅜ, ㅞ]). 괘 → 고 → ㄱ, 궤 → 구 → ㄱ로 키로 친 괘·궤와 단계마다 같다. 코드 형식·`ReplaceVowel` 쌓기(D-77)는 그대로이고 표 두 줄만 바뀐다
 - 0.38(FSS#110 오너 결정 ⌫ "한 단계씩", SRS 0.92 FR-HGL-04f·FR-CMN-07·TBD-39 ②③, HLD 0.85 4.4 "겹모음 자모 한 번에"): 7절 — 두벌식 정책에서 겹모음 `Vowel` 이벤트(ㅘ ㅙ ㅚ ㅝ ㅞ ㅟ ㅢ — 한 번 긋기로 온 것)를 **획 단계 단위**로 쌓는다: 첫 단계 `Vowel`, 이어지는 단계마다 `ReplaceVowel`(ㅙ = `Vowel(ㅗ)`, `ReplaceVowel(ㅘ)`, `ReplaceVowel(ㅙ)`). 단계 표 `JamoTables.VOWEL_STEPS`(LLD-03 3.1), 정책 칸 `ComposePolicy.splitCompoundVowel`(두벌식 참, 그래피티 거짓), `StepOut.then`을 목록으로(겹받침 두 자음도 같은 칸). 새 7.4. 보이는 글자·상태 전이·다음 모음 병합은 그대로이고 `MergeTables.DUBEOLSIK`도 그대로다((ㅘ, ㅣ)·(ㅝ, ㅣ)를 더하지 않음). 그래피티 정책·`ReplaceVowel` 단계·`backspace`·`undoLast`·`snapshot`·`restore`는 코드 그대로다(D-77). 시험 HC-70~HC-75. 7.2의 `ReplaceVowel` 줄에 0.16 이전 문구("모음 단위를 `Vowel(v)` 하나로 바꾼다")가 남아 있던 것을 7.1과 맞게 고쳤다(동작 변화 없음)
 - 0.37(FSS#105, SRS 0.89 FR-TAP-03d, HLD 0.82 5A): 2절 `KeyHitTester` 근거 문구만 고쳤다 — 탭 자판에 들여쓰기 빈칸이 없어져(LLD-05A 0.21 3.2) 탭 자판 안의 점은 모두 처리 1(사각형 포함)로 정해진다. 처리 2(가장 가까운 키)는 그대로 둔다(키 영역 밖 좌표·부동소수 경계용). 함수 동작은 바뀌지 않았다.
@@ -156,11 +157,12 @@ class HangulComposer(val policy: ComposePolicy,
 | 초성 x | 확정 x, 새 초성 c | x + v |
 | 초성 x + 중성 u (받침 없음) | c ∈ JONG_CAPABLE → 받침 c / 아니면 확정, 새 초성 c | `mergeConsecutiveVowel`이고 merge(u,v)=m → 중성 m / 아니면 확정, 새 중성만 v |
 | 중성만 u | 확정 u, 새 초성 c | merge 규칙 같음(m이면 교체), 아니면 확정, 새 중성만 v |
-| 받침 j 하나 | COMPOUND_JONG(j,c) 있음 → 겹받침 / 아니면 확정, 새 초성 c | 도깨비불: 확정 (x,u), 새 (j, v). `newUnits = [Consonant(j), Vowel(v)]` |
+| 받침 j 하나 | COMPOUND_JONG(j,c) 있음 → 겹받침 / 아니면 확정, 새 초성 c(0.40: c가 겹받침 자모 자체면 이 표 전체 대신 오류 보고·무시 — 아래) | 도깨비불: 확정 (x,u), 새 (j, v). `newUnits = [Consonant(j), Vowel(v)]` |
 | 겹받침 j1 j2 | 확정, 새 초성 c | 도깨비불: 확정 (x,u,j1), 새 (j2, v). `newUnits = [Consonant(j2), Vowel(v)]` |
 
 - 그래피티 정책은 같은 표를 쓰고 모음 병합만 없다(`MergeTables.NONE`, `mergeConsecutiveVowel` = false): `Vowel` 뒤 `Vowel`은 늘 "확정, 새 중성만 v"다. 그래피티의 모음은 천지인 조립 결과라 첫 요소가 `Vowel`, 이어지는 요소가 `ReplaceVowel`로 온다(LLD-05 4절). 받침 뒤 모음은 도깨비불이다(각 + ㅣ = 가기, 닭 + ㅣ = 달기).
 - 쌍자음은 `Consonant(ㄲ)`처럼 자음 이벤트 하나로 온다(두벌식 ↑, 그래피티 쌍자음 획). 쌍받침 ㄲ·ㅆ은 받침이 되고, ㄸ·ㅃ·ㅉ(받침 불가)은 앞 글자를 확정하고 새 초성이 된다(아ㅃ). 받침 ㄱ 뒤 `Consonant(ㄱ)`은 겹받침이 아니라(COMPOUND_JONG에 없음) 확정, 새 초성이다(곡 + ㄱ = 곡ㄱ).
+- **겹받침 자모 하나(0.40, FSS#160):** `Consonant(c)`에서 c ∈ `SPLIT_JONG`(ㄳ ㄵ ㄶ ㄺ ㄻ ㄼ ㄽ ㄾ ㄿ ㅀ ㅄ)이면 상태를 바꾸지 않고 단위도 쌓지 않으며 `onInvalid("Consonant(ㄺ): compound final as one jamo, ignored")`를 한 번 부른다(D-09). 0.29~0.39의 갈래(받침 없는 글자면 두 자음 단위로 받침, 그 밖은 낱자 ㄺ, 낱자 + 모음 = 둘째 자음이 모음을 가져감)는 지웠다 — SRS FR-HGL-02a 삭제. 앱에는 이 이벤트를 내는 곳이 없다(두벌식 키의 방향 자모는 겹모음뿐, 쿼티의 ↖·↗는 홑자모·쌍자음).
 - `DoubleConsonant(b)` = `Consonant(DOUBLE_OF[b])`로 처리하고 단위에는 그대로 쌓는다. `DOUBLE_OF[b]`가 없으면 무시하고 오류를 보고한다(D-09, G9). 앱에는 이 이벤트와 `UndoLast` 이벤트를 내는 곳이 없다(core-hangul 이벤트 형식으로 남김, HC 시험 그대로. 그래피티는 `undoLast()` 함수를 직접 부른다).
 - `ReplaceVowel(v)`: 중성이 있고 받침이 없으면 중성을 v로 바꾸고 자기 자신을 단위로 쌓는다(7.1, 0.16). 병합 표는 보지 않는다. 아니면 무시하고 오류 기록(D-09). 두벌식에서는 앱이 이 이벤트를 보내지 않고 조합기가 겹모음의 획 단계를 쌓을 때만 생긴다(7.4).
 - 오류 기록(D-09)은 생성자의 `onInvalid(메시지)`로 한 번 보고한다. core-hangul은 `ErrorLog`(app)를 볼 수 없어서 앱이 조합기를 만들 때 오류 기록 함수를 넘긴다(G5).
@@ -217,7 +219,7 @@ private class StepOut(…, val then: List<JamoEvent> = emptyList())   // 0.38: 0
 |---|---|---|---|
 | 빔 | `[Vowel(ㅘ)]` | `[Vowel ㅗ, Replace ㅘ]` | ㅘ |
 | 초성만(ㄱ) | `+ Vowel(ㅘ)` | `+ Vowel ㅗ, Replace ㅘ` | 과 |
-| 낱자 겹받침(ㄺ) | 확정 ㄹ, `[ㄱ, Vowel ㅘ]` | 확정 ㄹ, `[ㄱ, Vowel ㅗ, Replace ㅘ]` | ㄹ과 |
+| 낱자 겹받침(ㄺ) — 0.40부터 생기지 않는 상태(기록) | 확정 ㄹ, `[ㄱ, Vowel ㅘ]` | 확정 ㄹ, `[ㄱ, Vowel ㅗ, Replace ㅘ]` | ㄹ과 |
 | 중성 있음·받침 없음(고), 병합 없음 | 확정 고, `[Vowel ㅘ]` | 확정 고, `[Vowel ㅗ, Replace ㅘ]` | 고ㅘ |
 | 받침 하나(각) | 확정 가, `[ㄱ, Vowel ㅘ]` | 확정 가, `[ㄱ, Vowel ㅗ, Replace ㅘ]` | 가과 |
 | 겹받침(갉) | 확정 갈, `[ㄱ, Vowel ㅘ]` | 확정 갈, `[ㄱ, Vowel ㅗ, Replace ㅘ]` | 갈과 |

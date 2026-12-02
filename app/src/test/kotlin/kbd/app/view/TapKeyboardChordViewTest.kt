@@ -512,4 +512,52 @@ class TapKeyboardChordViewTest {
         val d = draw()
         assertTrue(d.textSizes.getValue("ㅃ") <= view.labelTextSizePx * 0.4f + 0.01f)
     }
+    @Test
+    fun `CV-18 the English Dubeolsik draws its letters light blue in the upper corners, the shift jamo grey between, one size (FSS 160)`() {
+        show(TapLayouts.DUBEOLSIK_LATIN)
+        val d = draw()
+        val blue = 0xFF8EC5FF.toInt()
+        val grey = 0xFFB0B0B0.toInt()
+        val rect = android.graphics.Rect().also { view.keyBoundsPx(index("r"), it) }
+        fun at(s: String) = d.texts.filter { it.first == s }
+        // ㄱ (r): r at the left of its top edge, R at the right, ㄲ in the middle (one row of text, same y).
+        val small = at("r").single()
+        val shift = at("ㄲ").single()
+        val cap = at("R").single()
+        assertTrue(small.second < shift.second && shift.second < cap.second)
+        assertTrue(small.second >= rect.left && cap.second <= rect.right)
+        assertEquals(small.third, shift.third, 0.01f)
+        assertEquals(small.third, cap.third, 0.01f)
+        assertTrue(small.third < rect.centerY())
+        assertEquals(blue, d.textColors["r"])
+        assertEquals(blue, d.textColors["R"])
+        assertEquals(grey, d.textColors["ㄲ"])
+        assertEquals(grey, d.textColors["ㅙ"])   // a compound vowel is Dubeolsik's own: grey
+        assertEquals(grey, d.textColors["["])
+        assertEquals(d.textSizes.getValue("ㄲ"), d.textSizes.getValue("r"), 0.01f)
+        assertEquals(view.labelTextSizePx * 0.4f, d.textSizes.getValue("r"), 0.01f)
+        // 26 small and 26 capital letters in blue, nothing else; the names stay the jamo (FR-TAP-02h ⑧).
+        val blueTexts = d.texts.filter { d.textColors[it.first] == blue }.map { it.first }
+        assertEquals(52, blueTexts.size)
+        assertEquals("qwertyuiopasdfghjklzxcvbnm".toSet(), blueTexts.filter { it.single().isLowerCase() }.map { it.single() }.toSet())
+        assertEquals("ㄱ", node("r").contentDescription.toString())
+        // Without English (numeric-like fields): nothing blue.
+        show(TapLayouts.DUBEOLSIK)
+        val p = draw()
+        assertTrue(p.texts.none { p.textColors[it.first] == blue })
+    }
+
+    @Test
+    fun `CV-19 Ctrl or Alt on draws the English Dubeolsik as the QWERTY without Hangul, off brings the letters back (FSS 160)`() {
+        val (qwerty, qwertyNames) = qwertyDrawing(setOf(ChordModifier.ALT))
+        show(TapLayouts.DUBEOLSIK_LATIN)
+        val off = draw().texts
+        assertTrue(hangulDrawn(draw()))
+        touch.tap(0, cx("alt"), cy("alt"))
+        assertFalse(hangulDrawn(draw()))
+        assertEquals(qwerty, draw().texts)
+        assertEquals(qwertyNames, TapLayouts.QWERTY.keys.map { node(it.id).contentDescription.toString() })
+        touch.tap(0, cx("alt"), cy("alt"))
+        assertEquals(off, draw().texts)
+    }
 }

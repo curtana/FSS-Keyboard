@@ -95,10 +95,19 @@ class QwertyHangulInputTest {
         }
         assertSame(TapLayouts.QWERTY_HANGUL, QwertyHangul.layout(InputMode.QWERTY, text))
         assertEquals(ComposePolicy.DUBEOLSIK, QwertyHangul.composer(InputMode.QWERTY, text)!!.policy)
+        // Dubeolsik: English on its keys in an ordinary field, none in a numeric-like one — the same field decision
+        // (FSS#160, SRS FR-TAP-02h ③). Its composer is the same either way.
+        assertSame(TapLayouts.DUBEOLSIK_LATIN, QwertyHangul.layout(InputMode.DUBEOLSIK, text))
+        for (f in listOf(number, password, text.copy(fieldClass = FieldClass.PHONE), text.copy(fieldClass = FieldClass.DATETIME))) {
+            assertSame("$f", TapLayouts.DUBEOLSIK, QwertyHangul.layout(InputMode.DUBEOLSIK, f))
+        }
+        for (f in listOf(text, number, password)) {
+            assertEquals("$f", QwertyHangul.otherScript(f), QwertyHangul.layout(InputMode.QWERTY, f) === TapLayouts.QWERTY_HANGUL)
+            assertEquals("$f", QwertyHangul.otherScript(f), QwertyHangul.layout(InputMode.DUBEOLSIK, f) === TapLayouts.DUBEOLSIK_LATIN)
+        }
         // The other modes as before, numeric-like or not.
         for (f in listOf(text, number)) {
             assertFalse(QwertyHangul.on(InputMode.DUBEOLSIK, f))
-            assertSame(TapLayouts.DUBEOLSIK, QwertyHangul.layout(InputMode.DUBEOLSIK, f))
             assertEquals(ComposePolicy.DUBEOLSIK, QwertyHangul.composer(InputMode.DUBEOLSIK, f)!!.policy)
             assertNull(QwertyHangul.layout(InputMode.GRAFFITI, f))
             assertEquals(ComposePolicy.GRAFFITI, QwertyHangul.composer(InputMode.GRAFFITI, f)!!.policy)

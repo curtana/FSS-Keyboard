@@ -36,12 +36,17 @@ data class TapKeyDef(
     val function: FunctionKey? = null,
     /**
      * Letter keys with a Hangul assignment only: the jamo each direction types (HLD 5A, LLD-05A §3.3). On Dubeolsik keys
-     * from two tables in [TapLayouts]: the compound finals of the consonant keys (issue #242, e.g. ㄹ ← ㄻ) and the
-     * compound vowels of the ㅗ ㅜ ㅡ keys (FSS#110, e.g. ㅗ → ㅘ). On the QWERTY keys of [TapLayouts.QWERTY_HANGUL]
-     * (FSS#157) ↖ and ↗ only, the Dubeolsik jamo of the same place. Since FSS#109 a direction may be a diagonal
-     * ([kbd.stroke.geom.Diag], e.g. ㄹ ↖ ㄼ, r ↖ ㄱ).
+     * the compound vowels of the ㅗ ㅜ ㅡ keys (FSS#110, e.g. ㅗ → ㅘ); the compound finals of the consonant keys (issue
+     * #242) went in FSS#160. On the QWERTY keys of [TapLayouts.QWERTY_HANGUL] (FSS#157) ↖ and ↗ only, the Dubeolsik
+     * jamo of the same place. A direction may be a diagonal ([kbd.stroke.geom.Diag], e.g. ㅗ ↘ ㅙ, r ↖ ㄱ).
      */
     val dirJamo: Map<kbd.stroke.geom.Way, Char> = emptyMap(),
+    /**
+     * Letter keys with a letter of the other script only (FSS#160, LLD-05A §3.7): the text each direction types — on the
+     * Dubeolsik keys of [TapLayouts.DUBEOLSIK_LATIN] ↖ and ↗, the English small and capital letter of the same place.
+     * Kept apart from [dirJamo]: a letter is committed text, never a jamo for the composer.
+     */
+    val dirText: Map<kbd.stroke.geom.Way, String> = emptyMap(),
     /** Rows the key takes from [row] down (FSS#105): 2 for ↵, 1 for every other key. */
     val rowSpan: Int = 1,
 ) {
@@ -51,10 +56,11 @@ data class TapKeyDef(
 
     /**
      * Whether strokes on this key are judged in eight directions (FSS#109, SRS FR-TAP-02c ②, 02e): it has a diagonal
-     * assignment. Decided by the data only — no key is named in code — so a diagonal added to the tables needs no
-     * code change.
+     * assignment, a jamo or (FSS#160) a letter. Decided by the data only — no key is named in code — so a diagonal
+     * added to the tables needs no code change.
      */
-    val eightWay: Boolean get() = dirJamo.keys.any { it is kbd.stroke.geom.Diag }
+    val eightWay: Boolean
+        get() = dirJamo.keys.any { it is kbd.stroke.geom.Diag } || dirText.keys.any { it is kbd.stroke.geom.Diag }
 
     /** Whether the key takes row [r]: `row ≤ r < row + rowSpan`. */
     fun inRow(r: Int): Boolean = r >= row && r < row + rowSpan

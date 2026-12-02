@@ -92,17 +92,20 @@ class HangulComposer(
         val newUnits: List<JamoEvent>? = null,
         val unit: JamoEvent? = null,
         val invalid: String? = null,
-        /**
-         * Units stored after [unit]: a compound final typed at once is its two consonants (issue #242), a compound vowel
-         * typed at once its stroke steps (FSS#110).
-         */
+        /** Units stored after [unit]: a compound vowel typed at once is its stroke steps (FSS#110). */
         val then: List<JamoEvent> = emptyList(),
     )
 
     private fun fold(): Syllable = units.fold(Syllable.EMPTY) { s, u -> step(s, u).next }
 
     private fun step(s: Syllable, e: JamoEvent): StepOut = when (e) {
-        is JamoEvent.Consonant -> if (e.c in JamoTables.SPLIT_JONG) compound(s, e.c, e) else consonant(s, e.c, e)
+        // A compound final as one jamo (ㄺ) has no input since FSS#160 (SRS FR-HGL-02a deleted): finals are typed as two
+        // consonants (FR-HGL-02). Should one come, it is reported and ignored (D-09), never composed.
+        is JamoEvent.Consonant -> if (e.c in JamoTables.SPLIT_JONG) {
+            StepOut(s, invalid = "Consonant(${e.c.compat}): compound final as one jamo, ignored")
+        } else {
+            consonant(s, e.c, e)
+        }
         is JamoEvent.DoubleConsonant -> {
             val double = JamoTables.DOUBLE_OF[e.base]
             if (double != null) consonant(s, double, e)
@@ -116,23 +119,6 @@ class HangulComposer(
                 StepOut(s, invalid = "ReplaceVowel(${e.v.compat}) on ${s.render().ifEmpty { "empty" }}, ignored")
             }
         JamoEvent.UndoLast -> StepOut(s)
-    }
-
-    /**
-     * A compound final typed at once (issue #242, Dubeolsik ← → ↑ ↓ on ㄱ ㄴ ㄹ ㅂ ㅅ ㅌ ㅍ): on a syllable with an initial
-     * and a medial but no final it is that syllable's final, stored as its two consonants — the same as typing them one
-     * after the other (갉 + ㅏ = 갈가 by dokkaebibul, ⌫ takes the second back). Anywhere else it stands alone as the
-     * compound jamo (ㄺ), committing what was composing; a vowel after it splits it (ㄺ + ㅏ = ㄹ가).
-     */
-    private fun compound(s: Syllable, c: Jamo, unit: JamoEvent): StepOut {
-        val (a, b) = JamoTables.SPLIT_JONG.getValue(c)
-        val alone = Syllable(c, null, null, null)
-        return when {
-            s.cho != null && s.jung != null && s.jong1 == null ->
-                StepOut(s.copy(jong1 = a, jong2 = b), unit = JamoEvent.Consonant(a), then = listOf(JamoEvent.Consonant(b)))
-            s.isEmpty -> StepOut(alone, unit = unit)
-            else -> StepOut(alone, commit = s, unit = unit)
-        }
     }
 
     private fun consonant(s: Syllable, c: Jamo, unit: JamoEvent): StepOut {
@@ -168,12 +154,6 @@ class HangulComposer(
         val rest = units.drop(1)
         return when {
             s.isEmpty -> StepOut(fresh, unit = first, then = rest)
-            // A compound final standing alone (issue #242): its second consonant takes the vowel, as dokkaebibul.
-            jung == null && s.cho in JamoTables.SPLIT_JONG -> {
-                val (a, b) = JamoTables.SPLIT_JONG.getValue(checkNotNull(s.cho))
-                StepOut(Syllable(b, v, null, null), commit = Syllable(a, null, null, null),
-                    newUnits = listOf(JamoEvent.Consonant(b)) + units)
-            }
             jung == null -> StepOut(s.copy(jung = v), unit = first, then = rest)
             s.jong1 == null -> {
                 val m = if (policy.mergeConsecutiveVowel) policy.merge.merge(jung, v) else null

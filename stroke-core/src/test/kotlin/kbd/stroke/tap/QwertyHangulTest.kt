@@ -129,13 +129,13 @@ class QwertyHangulTest {
         assertEquals(mapOf(Dir.UP to "I", Dir.LEFT to "[", Dir.RIGHT to "]", Diag.UP_LEFT to "ㅑ"), TapKeyResolver.edgeHints(hangul.key("i")))
         for (k in hangul.keys.filter { it.kind != TapKeyKind.FUNCTION }) for (w in WAYS) {
             val expect = k.kind == TapKeyKind.QWERTY_LETTER && (w == Diag.UP_LEFT || (w == Diag.UP_RIGHT && k.id in "qwertop"))
-            assertEquals("${k.id} $w", expect, TapKeyResolver.isHangulHint(k, w))
+            assertEquals("${k.id} $w", expect, TapKeyResolver.isOtherScriptHint(k, w))
         }
         // Not by key name: the same key data without the jamo, the Dubeolsik diagonals and the plain QWERTY are grey.
-        assertFalse(TapKeyResolver.isHangulHint(plain.key("r"), Diag.UP_LEFT))
-        assertFalse(TapKeyResolver.isHangulHint(TapLayouts.DUBEOLSIK.key("f"), Diag.UP_LEFT))   // ㄹ ↖ ㄼ
+        assertFalse(TapKeyResolver.isOtherScriptHint(plain.key("r"), Diag.UP_LEFT))
+        assertFalse(TapKeyResolver.isOtherScriptHint(TapLayouts.DUBEOLSIK.key("f"), Diag.UP_LEFT))   // ㄹ ↖: nothing without English (ㄼ until FSS#160)
         val made = TapKeyDef("x9", 2, 0f, 36f, TapKeyKind.QWERTY_LETTER, "x", dirJamo = mapOf(Diag.DOWN_LEFT to 'ㅋ'))
-        assertTrue(TapKeyResolver.isHangulHint(made, Diag.DOWN_LEFT))
+        assertTrue(TapKeyResolver.isOtherScriptHint(made, Diag.DOWN_LEFT))
     }
 
     @Test
@@ -143,7 +143,7 @@ class QwertyHangulTest {
         assertSame(plain, TapLayouts.shown(hangul, chordOn = true))
         assertSame(hangul, TapLayouts.shown(hangul, chordOn = false))
         assertSame(plain, TapLayouts.shown(TapLayouts.DUBEOLSIK, chordOn = true))
-        assertTrue(TapLayouts.shown(hangul, chordOn = true).keys.none { k -> WAYS.any { TapKeyResolver.isHangulHint(k, it) } })
+        assertTrue(TapLayouts.shown(hangul, chordOn = true).keys.none { k -> WAYS.any { TapKeyResolver.isOtherScriptHint(k, it) } })
     }
 
     @Test

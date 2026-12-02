@@ -51,12 +51,12 @@ class TapKeyResolverTest {
         assertEquals(t("A"), q("a", exit(UP)))
     }
 
-    @Test fun `TK-05 up exit Dubeolsik is shift jamo, compound final or base`() {
+    @Test fun `TK-05 up exit Dubeolsik is shift jamo or base`() {
         assertEquals(j('ㄲ'), d("r", exit(UP)))
         assertEquals(j('ㅒ'), d("o", exit(UP)))
         assertEquals(j('ㅁ'), d("a", exit(UP)))
-        assertEquals(j('ㄵ'), d("s", exit(UP)))                  // a compound final (FSS#97)
-        assertEquals(j('ㄺ'), d("f", exit(UP)))                  // ㄱ (r) is above ㄹ (FSS#109; ㅀ until then)
+        assertEquals(j('ㄴ'), d("s", exit(UP)))                  // no compound final since FSS#160 (ㄵ until then)
+        assertEquals(j('ㄹ'), d("f", exit(UP)))                  // no compound final since FSS#160 (ㄺ until then)
     }
 
     @Test fun `TK-06 up exit number row and symbol is the up symbol`() {
@@ -70,9 +70,10 @@ class TapKeyResolverTest {
         assertEquals(t("|"), q("p", exit(DOWN)))
     }
 
-    @Test fun `TK-08 down exit Dubeolsik is compound final, down symbol or base jamo`() {
+    @Test fun `TK-08 down exit Dubeolsik is compound vowel, down symbol or base jamo`() {
         assertEquals(j('ㄱ'), d("r", exit(DOWN)))                // nothing below ㄱ: the tap (FSS#109; ㄳ in FSS#97)
-        assertEquals(j('ㄿ'), d("f", exit(DOWN)))                // ㅍ (v) is below ㄹ (FSS#109; ㄼ until then)
+        assertEquals(j('ㄹ'), d("f", exit(DOWN)))                // no compound final since FSS#160 (ㄿ until then)
+        assertEquals(j('ㅚ'), d("h", exit(DOWN)))                // a compound vowel (FSS#110)
         assertEquals(j('ㅁ'), d("a", exit(DOWN)))
         assertEquals(j('ㅐ'), d("o", exit(DOWN)))   // o has no down symbol (#198)
         assertEquals(t(":"), d("l", exit(DOWN)))
@@ -93,9 +94,9 @@ class TapKeyResolverTest {
 
     @Test fun `TK-11 left and right exit Dubeolsik`() {
         assertEquals(j('ㄱ'), d("r", exit(LEFT)))
-        assertEquals(j('ㄳ'), d("r", exit(RIGHT)))               // ㅅ (t) is right of ㄱ (FSS#109; ↓ in FSS#97)
-        assertEquals(j('ㄻ'), d("f", exit(LEFT)))                // ㅁ (a) is left of ㄹ (FSS#109; ㄺ until then)
-        assertEquals(j('ㅀ'), d("f", exit(RIGHT)))               // ㅎ (g) is right of ㄹ (FSS#109; ㄻ until then)
+        assertEquals(j('ㄱ'), d("r", exit(RIGHT)))               // no compound final since FSS#160 (ㄳ until then)
+        assertEquals(j('ㄹ'), d("f", exit(LEFT)))                // (ㄻ until FSS#160)
+        assertEquals(j('ㄹ'), d("f", exit(RIGHT)))               // (ㅀ until FSS#160)
         assertEquals(t("{"), d("o", exit(LEFT)))
         assertEquals(t("}"), d("o", exit(RIGHT)))
     }
@@ -145,9 +146,10 @@ class TapKeyResolverTest {
 
     @Test fun `TK-20 left and right rub Dubeolsik resolves like an exit`() {
         assertEquals(j('ㄱ'), d("r", rub(LEFT)))
-        assertEquals(j('ㄳ'), d("r", rub(RIGHT)))                // like the exit (FSS#109)
-        assertEquals(j('ㄻ'), d("f", rub(LEFT)))                 // like the exit (FSS#109)
-        assertEquals(j('ㅀ'), d("f", rub(RIGHT)))
+        assertEquals(j('ㄱ'), d("r", rub(RIGHT)))                // like the exit
+        assertEquals(j('ㅘ'), d("h", rub(RIGHT)))                // like the exit (FSS#110)
+        assertEquals(j('ㄹ'), d("f", rub(LEFT)))
+        assertEquals(j('ㄹ'), d("f", rub(RIGHT)))
         assertEquals(t("{"), d("o", rub(LEFT)))
         assertEquals(t("}"), d("o", rub(RIGHT)))
     }
@@ -173,13 +175,13 @@ class TapKeyResolverTest {
     @Test fun `TK-23 exit and return Dubeolsik resolves like an exit`() {
         assertEquals(j('ㄲ'), d("r", back(UP)))
         assertEquals(j('ㅒ'), d("o", back(UP)))
-        assertEquals(j('ㄵ'), d("s", back(UP)))                  // like the exit (FSS#97)
+        assertEquals(j('ㄴ'), d("s", back(UP)))                  // like the exit (ㄵ until FSS#160)
         assertEquals(j('ㄱ'), d("r", back(DOWN)))                // like the exit: nothing below ㄱ (FSS#109)
         assertEquals(t(":"), d("l", back(DOWN)))
         assertEquals(j('ㄱ'), d("r", back(LEFT)))
-        assertEquals(j('ㄻ'), d("f", back(LEFT)))                // like the exit (FSS#109)
+        assertEquals(j('ㄹ'), d("f", back(LEFT)))                // like the exit (ㄻ until FSS#160)
         assertEquals(t("{"), d("o", back(LEFT)))
-        assertEquals(j('ㄳ'), d("r", back(RIGHT)))               // like the exit (FSS#109)
+        assertEquals(j('ㄱ'), d("r", back(RIGHT)))               // like the exit (ㄳ until FSS#160)
         assertEquals(t("}"), d("o", back(RIGHT)))
     }
 
@@ -254,9 +256,9 @@ class TapKeyResolverTest {
 
     @Test fun `TA-12 other letter keys q ㅂ and s ㄴ`() {
         assertRow(TapLayouts.QWERTY, "q", t("q"), t("Q"), t("q"), t("q"), t("q"))
-        assertRow(TapLayouts.DUBEOLSIK, "q", j('ㅂ'), j('ㅃ'), j('ㅂ'), j('ㅄ'), j('ㅂ'))   // → ㅄ (FSS#109; #242 ←, #246 →, FSS#97 ↓)
+        assertRow(TapLayouts.DUBEOLSIK, "q", j('ㅂ'), j('ㅃ'), j('ㅂ'), j('ㅂ'), j('ㅂ'))   // no ㅄ since FSS#160
         assertRow(TapLayouts.QWERTY, "s", t("s"), t("S"), t("s"), t("s"), t("s"))
-        assertRow(TapLayouts.DUBEOLSIK, "s", j('ㄴ'), j('ㄵ'), j('ㄴ'), j('ㄶ'), j('ㄴ'))   // ↑ ㄵ → ㄶ (FSS#109; FSS#97 ↓ ㄶ)
+        assertRow(TapLayouts.DUBEOLSIK, "s", j('ㄴ'), j('ㄴ'), j('ㄴ'), j('ㄴ'), j('ㄴ'))   // no ㄵ ㄶ since FSS#160
     }
 
     @Test
@@ -264,8 +266,8 @@ class TapKeyResolverTest {
         fun h(layout: TapLayout, id: String) = TapKeyResolver.edgeHints(layout.keys.single { it.id == id })
         assertEquals(mapOf(Dir.UP to "I", Dir.LEFT to "[", Dir.RIGHT to "]"), h(TapLayouts.QWERTY, "i"))
         assertEquals(mapOf(Dir.UP to "S"), h(TapLayouts.QWERTY, "s"))
-        assertEquals(mapOf(Dir.UP to "ㅃ", Dir.RIGHT to "ㅄ"), h(TapLayouts.DUBEOLSIK, "q"))   // a shift jamo, a compound final
-        assertEquals(mapOf(Dir.UP to "ㄵ", Dir.RIGHT to "ㄶ"), h(TapLayouts.DUBEOLSIK, "s"))   // ㄴ: compound finals on ↑ and → (FSS#109)
+        assertEquals(mapOf(Dir.UP to "ㅃ"), h(TapLayouts.DUBEOLSIK, "q"))   // a shift jamo (ㅄ went in FSS#160)
+        assertEquals(emptyMap<Dir, String>(), h(TapLayouts.DUBEOLSIK, "s"))   // ㄴ: nothing since FSS#160 (ㄵ ㄶ until then)
         assertEquals(emptyMap<Dir, String>(), h(TapLayouts.DUBEOLSIK, "a"))          // ㅁ: no shift jamo, nothing assigned
         assertEquals(mapOf(Dir.LEFT to "[", Dir.RIGHT to "]"), h(TapLayouts.DUBEOLSIK, "i"))   // ㅑ: ↑ is ㅑ again
         for (layout in listOf(TapLayouts.QWERTY, TapLayouts.DUBEOLSIK)) {
@@ -274,39 +276,29 @@ class TapKeyResolverTest {
     }
 
     @Test
-    fun `TA-21 Dubeolsik compound finals - one stroke each on the first consonant's key, the shift jamo stays on up, QWERTY unchanged (issue 242, FSS 109)`() {
-        // The whole table (SRS FR-TAP-02c, 0.91): tap / ↑ / ← / → / ↓ of the keys that had or have compound finals.
-        assertRow(TapLayouts.DUBEOLSIK, "r", j('ㄱ'), j('ㄲ'), j('ㄱ'), j('ㄳ'), j('ㄱ'))   // ㄱ ↑ is still ㄲ; ↓ is the plain ㄱ again
-        assertRow(TapLayouts.DUBEOLSIK, "s", j('ㄴ'), j('ㄵ'), j('ㄴ'), j('ㄶ'), j('ㄴ'))   // ↓ is the plain ㄴ again
-        assertRow(TapLayouts.DUBEOLSIK, "f", j('ㄹ'), j('ㄺ'), j('ㄻ'), j('ㅀ'), j('ㄿ'))   // and the diagonals, TA-23
-        assertRow(TapLayouts.DUBEOLSIK, "q", j('ㅂ'), j('ㅃ'), j('ㅂ'), j('ㅄ'), j('ㅂ'))   // ↓ is the plain ㅂ again
-        assertRow(TapLayouts.DUBEOLSIK, "t", j('ㅅ'), j('ㅆ'), j('ㅅ'), j('ㅅ'), j('ㅅ'))   // no compound finals any more (FSS#109)
-        assertRow(TapLayouts.DUBEOLSIK, "x", j('ㅌ'), j('ㅌ'), j('ㅌ'), j('ㅌ'), j('ㅌ'))
-        assertRow(TapLayouts.DUBEOLSIK, "v", j('ㅍ'), j('ㅍ'), j('ㅍ'), j('ㅍ'), j('ㅍ'))
-        // Each of the 11 compound finals is on exactly one key and one direction, on the four keys r s f q.
-        val placed = TapLayouts.DUBEOLSIK.keys.filter { it.jamo !in VOWEL_KEYS }.flatMap { it.dirJamo.values }
-        assertEquals("ㄳㄵㄶㄺㄻㄼㄽㄾㄿㅀㅄ".toList(), placed.sorted())
-        val carriers = TapLayouts.DUBEOLSIK.keys.filter { it.dirJamo.isNotEmpty() && it.jamo !in VOWEL_KEYS }
-        assertEquals(setOf("r", "s", "f", "q"), carriers.map { it.id }.toSet())
+    fun `TA-21 no Dubeolsik compound finals - the keys that had them type the plain consonant every way, the shift jamo stays on up (FSS 160)`() {
+        // SRS FR-TAP-02c (0.99): tap / ↑ / ← / → / ↓ of the keys that had compound finals until FSS#160, both layouts.
+        for (l in listOf(TapLayouts.DUBEOLSIK, TapLayouts.DUBEOLSIK_LATIN)) {
+            assertRow(l, "r", j('ㄱ'), j('ㄲ'), j('ㄱ'), j('ㄱ'), j('ㄱ'))
+            assertRow(l, "s", j('ㄴ'), j('ㄴ'), j('ㄴ'), j('ㄴ'), j('ㄴ'))
+            assertRow(l, "f", j('ㄹ'), j('ㄹ'), j('ㄹ'), j('ㄹ'), j('ㄹ'))
+            assertRow(l, "q", j('ㅂ'), j('ㅃ'), j('ㅂ'), j('ㅂ'), j('ㅂ'))
+            assertRow(l, "t", j('ㅅ'), j('ㅆ'), j('ㅅ'), j('ㅅ'), j('ㅅ'))
+            // Only the vowel keys keep direction jamo (FSS#110).
+            assertEquals(VOWEL_KEYS, l.keys.filter { it.dirJamo.isNotEmpty() }.map { it.jamo }.toSet())
+        }
         // Exit-and-return is the exit; an up/down rub is the plain jamo (SRS tap action table rows 5, 6, 8).
-        for (key in carriers) {
+        for (key in TapLayouts.DUBEOLSIK.keys.filter { it.id in setOf("r", "s", "f", "q") }) {
             for (dir in WAYS) assertEquals("${key.id} $dir", TapKeyResolver.resolve(key, exit(dir)), TapKeyResolver.resolve(key, back(dir)))
             for (dir in listOf(UP, DOWN)) assertEquals("${key.id} rub $dir", j(key.jamo!!), TapKeyResolver.resolve(key, rub(dir)))
         }
-        // QWERTY keeps its letters on the same keys.
-        for (id in "rsfqtxv".map { it.toString() }) assertRow(TapLayouts.QWERTY, id, t(id), t(id.uppercase()), t(id), t(id), t(id))
-        // Edge hints show them on the new edges only (owner #198), ㄹ's diagonals in its corners (FR-TAP-02e ⑥).
+        // Edge hints: only the shift jamo is left on these keys of the Dubeolsik without English.
         fun h(id: String) = TapKeyResolver.edgeHints(TapLayouts.DUBEOLSIK.keys.single { it.id == id })
-        assertEquals(mapOf(UP to "ㄲ", RIGHT to "ㄳ"), h("r"))
-        assertEquals(mapOf(UP to "ㄵ", RIGHT to "ㄶ"), h("s"))
-        assertEquals(
-            mapOf(UP to "ㄺ", LEFT to "ㄻ", RIGHT to "ㅀ", DOWN to "ㄿ", Diag.UP_LEFT to "ㄼ", Diag.UP_RIGHT to "ㄽ", Diag.DOWN_LEFT to "ㄾ"),
-            h("f"),
-        )
-        assertEquals(mapOf(UP to "ㅃ", RIGHT to "ㅄ"), h("q"))
+        assertEquals(mapOf(UP to "ㄲ"), h("r"))
+        assertEquals(emptyMap<Way, String>(), h("s"))
+        assertEquals(emptyMap<Way, String>(), h("f"))
+        assertEquals(mapOf(UP to "ㅃ"), h("q"))
         assertEquals(mapOf(UP to "ㅆ"), h("t"))
-        assertEquals(emptyMap<Way, String>(), h("x"))                                     // ㅌ ↑ ㄾ went (FSS#109)
-        assertEquals(emptyMap<Way, String>(), h("v"))
     }
 
     @Test
@@ -355,20 +347,22 @@ class TapKeyResolverTest {
     }
 
     @Test
-    fun `TA-23 ㄹ diagonals - exit, exit-and-return and rub give the diagonal's jamo, down-right is the tap (FSS 109)`() {
-        assertEquals(j('ㄼ'), d("f", exit(Diag.UP_LEFT)))        // ㅂ (q) is up-left of ㄹ
-        assertEquals(j('ㄽ'), d("f", exit(Diag.UP_RIGHT)))       // ㅅ (t) up-right
-        assertEquals(j('ㄾ'), d("f", exit(Diag.DOWN_LEFT)))      // ㅌ (x) down-left
-        assertEquals(j('ㄹ'), d("f", exit(Diag.DOWN_RIGHT)))     // ㅊ (c) makes no compound final: the tap
+    fun `TA-23 ㄹ diagonals - the tap without English, f and F up-left and up-right with English, the rest the tap (FSS 109, 160)`() {
+        // Without English (numeric-like fields, FR-TAP-02h ③) ㄹ has no diagonal at all (ㄼ ㄽ ㄾ until FSS#160).
+        for (dg in Diag.entries) assertEquals("$dg", j('ㄹ'), d("f", exit(dg)))
+        assertFalse(TapLayouts.DUBEOLSIK.keys.single { it.id == "f" }.eightWay)
+        // With English: ↖ f, ↗ F; exit, exit-and-return and rub alike; ↙ ↘ the tap.
+        fun e(g: TapGesture) = resolve(TapLayouts.DUBEOLSIK_LATIN, "f", g)
+        assertEquals(t("f"), e(exit(Diag.UP_LEFT)))
+        assertEquals(t("F"), e(exit(Diag.UP_RIGHT)))
+        assertEquals(j('ㄹ'), e(exit(Diag.DOWN_LEFT)))
+        assertEquals(j('ㄹ'), e(exit(Diag.DOWN_RIGHT)))
         for (dg in Diag.entries) {
-            assertEquals("back $dg", d("f", exit(dg)), d("f", back(dg)))
-            assertEquals("rub $dg", d("f", exit(dg)), d("f", rub(dg)))   // the first exit's direction, as on every key
+            assertEquals("back $dg", e(exit(dg)), e(back(dg)))
+            assertEquals("rub $dg", e(exit(dg)), e(rub(dg)))   // the first exit's direction, as on every key
         }
-        // ㄹ's rubs follow the other keys (SRS FR-TAP-02e ④): left and right the exit, up and down the plain ㄹ.
-        assertEquals(j('ㄻ'), d("f", rub(LEFT)))
-        assertEquals(j('ㅀ'), d("f", rub(RIGHT)))
-        assertEquals(j('ㄹ'), d("f", rub(UP)))
-        assertEquals(j('ㄹ'), d("f", rub(DOWN)))
+        // ㄹ's rubs follow the other keys (SRS FR-TAP-02e ④): up and down the plain ㄹ, left and right the (empty) exit.
+        for (dir in listOf(UP, DOWN, LEFT, RIGHT)) assertEquals(j('ㄹ'), e(rub(dir)))
         // A diagonal passed for a key without diagonals is its tap: QWERTY f (Ctrl·Alt, FR-TAP-02e ⑧), others.
         for (dg in Diag.entries) {
             assertEquals(t("f"), q("f", exit(dg)))
@@ -383,7 +377,8 @@ class TapKeyResolverTest {
         // SRS FR-TAP-02c ④: every letter key of both layouts, every one of the eight directions without an assignment.
         val letterKinds = setOf(kbd.stroke.layout.TapKeyKind.DUBEOLSIK_LETTER, kbd.stroke.layout.TapKeyKind.QWERTY_LETTER)
         var checked = 0
-        for (layout in listOf(TapLayouts.QWERTY, TapLayouts.DUBEOLSIK)) {
+        val layouts = listOf(TapLayouts.QWERTY, TapLayouts.DUBEOLSIK, TapLayouts.QWERTY_HANGUL, TapLayouts.DUBEOLSIK_LATIN)
+        for (layout in layouts) {
             for (key in layout.keys.filter { it.kind in letterKinds }) {
                 val tapOut = TapKeyResolver.resolve(key, tap)
                 assertFalse(tapOut.errorVibe)
@@ -392,6 +387,7 @@ class TapKeyResolverTest {
                 val assigned = buildSet<Way> {
                     if (key.kind == kbd.stroke.layout.TapKeyKind.QWERTY_LETTER || key.shiftJamo != null) add(UP)
                     addAll(key.dirJamo.keys)
+                    addAll(key.dirText.keys)   // FSS#160
                     if (a?.up != null) add(UP)
                     if (a?.left != null) add(LEFT)
                     if (a?.right != null) add(RIGHT)
@@ -406,10 +402,13 @@ class TapKeyResolverTest {
             }
         }
         assertTrue(checked > 300)
-        // The cases the owner named: ㄹ ↘, ㄱ ↓, ㄴ ↓, ㅂ ↓, ㅅ ↓, ㅌ ↑, ㅍ ↑.
+        // The cases the owner named: ㄹ ↘, ㄱ ↓, ㄴ ↓, ㅂ ↓, ㅅ ↓, ㅌ ↑, ㅍ ↑; and the former compound-final ways (FSS#160).
         assertEquals(j('ㄹ'), d("f", exit(Diag.DOWN_RIGHT)))
         for (id in listOf("r", "s", "q", "t")) assertEquals(id, d(id, tap), d(id, exit(DOWN)))
         for (id in listOf("x", "v")) assertEquals(id, d(id, tap), d(id, exit(UP)))
+        for ((id, w) in listOf("r" to RIGHT, "s" to UP, "s" to RIGHT, "q" to RIGHT, "f" to UP, "f" to LEFT, "f" to DOWN, "f" to Diag.DOWN_LEFT)) {
+            assertEquals("$id $w", d(id, tap), d(id, exit(w)))
+        }
     }
 
     @Test

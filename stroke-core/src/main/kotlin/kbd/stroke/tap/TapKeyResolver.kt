@@ -16,8 +16,8 @@ import kbd.stroke.layout.TapKeyKind
 object TapKeyResolver {
     /**
      * What a stroke out of each edge types, where it differs from the tap (owner #198: every stroked character is shown
-     * in the middle of its edge): a QWERTY letter's ↑ capital, a Dubeolsik shift jamo, compound final or compound vowel, the
-     * assigned symbols. Function keys have none. The view draws these; it never decides anything with them.
+     * in the middle of its edge): a QWERTY letter's ↑ capital, a Dubeolsik shift jamo or compound vowel, the assigned
+     * symbols. Function keys have none. The view draws these; it never decides anything with them.
      * A diagonal ([Diag], FSS#109) is there only where the key has a diagonal assignment, and the view draws it in
      * that corner (FR-TAP-02e ⑥); a direction that types the tap, like ㄹ ↘, is not there.
      */
@@ -31,10 +31,16 @@ object TapKeyResolver {
     }
 
     /**
-     * Whether the hint of [way] on [key] is a QWERTY key's Hangul jamo (FSS#157, SRS FR-TAP-01c ⑤, OD-8), drawn in its own
-     * colour: decided by the data — a QWERTY letter key with a jamo assignment in that direction — never by key name.
+     * Whether the hint of [way] on [key] comes from the other script's assignment of a letter key, drawn in its own
+     * colour (SRS FR-TAP-01c ⑤, OD-8, FR-TAP-02h ⑤): a QWERTY key's Hangul jamo (FSS#157) or a Dubeolsik key's English
+     * letter (FSS#160). Decided by the data — a QWERTY letter key with a jamo in that direction, a Dubeolsik letter
+     * key with a letter there — never by key name. A Dubeolsik key's compound vowel is its own script: false.
      */
-    fun isHangulHint(key: TapKeyDef, way: Way): Boolean = key.kind == TapKeyKind.QWERTY_LETTER && way in key.dirJamo
+    fun isOtherScriptHint(key: TapKeyDef, way: Way): Boolean = when (key.kind) {
+        TapKeyKind.QWERTY_LETTER -> way in key.dirJamo
+        TapKeyKind.DUBEOLSIK_LETTER -> way in key.dirText
+        else -> false
+    }
 
 
     fun resolve(key: TapKeyDef, g: TapGesture): TapOutput {
@@ -62,13 +68,15 @@ object TapKeyResolver {
     }
 
     /**
-     * A diagonal exit (FSS#109): the key's diagonal jamo, else the tap's output — a direction with nothing is the tap
-     * (SRS FR-TAP-02c ④: ㄹ ↘ = ㄹ, no error vibration). A QWERTY key of [kbd.stroke.layout.TapLayouts.QWERTY_HANGUL]
-     * takes this way too (r ↖ ㄱ, y ↗ = y, FSS#157). Keys without diagonals are never judged diagonally, but a caller
-     * passing one (Ctrl·Alt with QWERTY f for ㄹ, FR-TAP-02e ⑧) gets the tap as well.
+     * A diagonal exit (FSS#109): the key's diagonal jamo or letter, else the tap's output — a direction with nothing is
+     * the tap (SRS FR-TAP-02c ④: ㄹ ↘ = ㄹ, no error vibration). A QWERTY key of
+     * [kbd.stroke.layout.TapLayouts.QWERTY_HANGUL] takes this way too (r ↖ ㄱ, y ↗ = y, FSS#157), and a Dubeolsik key of
+     * [kbd.stroke.layout.TapLayouts.DUBEOLSIK_LATIN] (ㄹ ↖ f, ㄹ ↗ F, ㅗ ↘ ㅙ, ㄹ ↙ = ㄹ, FSS#160). A key has a jamo or a
+     * letter in one direction, never both. Keys without diagonals are never judged diagonally, but a caller passing one
+     * (Ctrl·Alt with QWERTY f for ㄹ, FR-TAP-02e ⑧) gets the tap as well.
      */
     private fun diagonal(key: TapKeyDef, d: Diag): TapOutput =
-        key.dirJamo[d]?.let(::jamo) ?: resolve(key, TapGesture.Tap)
+        key.dirJamo[d]?.let(::jamo) ?: key.dirText[d]?.let(::text) ?: resolve(key, TapGesture.Tap)
 
     private fun qwerty(letter: String, a: KeyAssign?, g: TapGesture): TapOutput = when (g) {
         TapGesture.Tap -> text(letter)
@@ -81,10 +89,10 @@ object TapKeyResolver {
         val base = requireNotNull(key.jamo) { key.id }
         return when (g) {
             is TapGesture.Exit -> when (g.dir) {
-                Dir.UP -> jamo(key.shiftJamo ?: key.dirJamo[Dir.UP] ?: base)   // ㄴ ↑ ㄵ, ㄹ ↑ ㄺ, ㅜ ↑ ㅟ; ㄱ·ㅂ·ㅅ keep ㄲ·ㅃ·ㅆ
-                else -> key.dirJamo[g.dir]?.let(::jamo) ?: assigned(a, g.dir)?.let(::text) ?: jamo(base)   // ㄹ ← ㄻ, ㄱ → ㄳ, ㅗ → ㅘ; ㄱ ↓ = ㄱ, ㅓ ← = ㅓ
+                Dir.UP -> jamo(key.shiftJamo ?: key.dirJamo[Dir.UP] ?: base)   // ㄱ ↑ ㄲ, ㅜ ↑ ㅟ; ㄴ ↑ = ㄴ
+                else -> key.dirJamo[g.dir]?.let(::jamo) ?: assigned(a, g.dir)?.let(::text) ?: jamo(base)   // ㅗ → ㅘ, ㅑ ← [; ㄹ ← = ㄹ, ㅓ ← = ㅓ
             }
-            // Tap and up/down rubs: no super/subscripts for jamo, and no compound final or compound vowel either (FSS#97, FSS#110).
+            // Tap and up/down rubs: no super/subscripts for jamo, and no compound vowel either (FSS#110).
             else -> jamo(base)
         }
     }

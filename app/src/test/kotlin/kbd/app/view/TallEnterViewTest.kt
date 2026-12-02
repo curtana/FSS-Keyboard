@@ -168,61 +168,45 @@ class TallEnterViewTest {
     }
 
     @Test
-    fun `GJ-02 the diagonals of Dubeolsik ㄹ are drawn in its corners, down-right empty, no corners on other keys (FSS 109)`() {
-        show(TapLayouts.DUBEOLSIK)
+    fun `GJ-02 Dubeolsik ㄹ draws f and F in its top corners and nothing else, every letter key its two, no compound finals (FSS 109, 160)`() {
+        show(TapLayouts.DUBEOLSIK_LATIN)
         val d = draw()
         val inset = 2f * density
         val pad = 2f * density
-        // ㄹ (f): x 108..144, row 3. What is drawn inside it: the label, four edge hints, three corner hints.
+        // ㄹ (f): x 108..144, row 3. What is drawn inside it: the label and the two corner letters (ㄺ ㄻ ㅀ ㄿ ㄼ ㄽ ㄾ went).
         val left = 108f * density + inset
         val right = 144f * density - inset
         val top = 3 * ROW * density + inset
         val bottom = 4 * ROW * density - inset
         val inF = d.labels.indices.filter { i -> d.labels[i].second.let { (x, y) -> x in left..right && y in top..bottom } }
         val drawn = inF.associate { d.labels[it].first to (d.labels[it].second to d.aligns[it]) }
-        assertEquals(setOf("ㄹ", "ㄺ", "ㄻ", "ㅀ", "ㄿ", "ㄼ", "ㄽ", "ㄾ"), drawn.keys)
-        assertEquals(8, inF.size)
+        assertEquals(setOf("ㄹ", "f", "F"), drawn.keys)
+        assertEquals(3, inF.size)
         val midY = (top + bottom) / 2
         fun at(s: String) = drawn.getValue(s)
-        // ㄼ top-left, ㄽ top-right, ㄾ bottom-left (FR-TAP-02e ⑥).
-        assertEquals(Paint.Align.LEFT, at("ㄼ").second)
-        assertEquals(left + pad, at("ㄼ").first.first, 0.01f)
-        assertTrue(at("ㄼ").first.second < midY)
-        assertEquals(Paint.Align.RIGHT, at("ㄽ").second)
-        assertEquals(right - pad, at("ㄽ").first.first, 0.01f)
-        assertTrue(at("ㄽ").first.second < midY)
-        assertEquals(Paint.Align.LEFT, at("ㄾ").second)
-        assertEquals(left + pad, at("ㄾ").first.first, 0.01f)
-        assertTrue(at("ㄾ").first.second > midY)
-        // The corners share the rows of the edge hints: ㄼ ㄽ on ㄺ's line, ㄾ on ㄿ's.
-        assertEquals(at("ㄺ").first.second, at("ㄼ").first.second, 0.01f)
-        assertEquals(at("ㄺ").first.second, at("ㄽ").first.second, 0.01f)
-        assertEquals(at("ㄿ").first.second, at("ㄾ").first.second, 0.01f)
-        // Edge hints stay in the middle of their edges.
-        assertEquals(Paint.Align.CENTER, at("ㄺ").second)
-        assertEquals(Paint.Align.CENTER, at("ㄿ").second)
-        assertEquals(Paint.Align.LEFT, at("ㄻ").second)
-        assertEquals(Paint.Align.RIGHT, at("ㅀ").second)
-        // No other key has a corner hint: every LEFT/RIGHT hint off its row's middle line is one of ㄹ's three or
-        // ㅗ ㅜ's compound vowel (FSS#110, GV-03).
-        val hintSize = d.labels.first { it.first == "ㄼ" }.third
+        assertEquals(Paint.Align.LEFT, at("f").second)
+        assertEquals(left + pad, at("f").first.first, 0.01f)
+        assertTrue(at("f").first.second < midY)
+        assertEquals(Paint.Align.RIGHT, at("F").second)
+        assertEquals(right - pad, at("F").first.first, 0.01f)
+        assertEquals(at("f").first.second, at("F").first.second, 0.01f)
+        // Corner hints off their row's middle line: the 26 small and 26 capital letters, and ㅗ ㅜ's ㅙ ㅞ (GV-03).
+        val hintSize = d.labels.first { it.first == "F" }.third
         val hp = Paint().apply { textSize = hintSize }
-        val corners = d.labels.indices.filter { i ->
+        fun corners(d: Drawn) = d.labels.indices.filter { i ->
             val (_, p, size) = d.labels[i]
             val row = Math.floor((p.second / (ROW * density)).toDouble()).toInt()
             val mid = (row + 0.5f) * ROW * density - (hp.ascent() + hp.descent()) / 2
-            size == hintSize && d.aligns[i] != Paint.Align.CENTER && Math.abs(p.second - mid) > 1f
+            size <= hintSize && d.aligns[i] != Paint.Align.CENTER && Math.abs(p.second - mid) > 1f
         }.map { d.labels[it].first }
-        assertEquals(listOf("ㄼ", "ㄽ", "ㄾ", "ㅙ", "ㅞ").sorted(), corners.sorted())
-        // ㅌ (x) and ㅍ (v) draw nothing but their labels now (ㄾ ㄿ moved to ㄹ).
-        for ((x0, label) in listOf(36f to "ㅌ", 108f to "ㅍ")) {
-            val l = x0 * density + inset
-            val r = (x0 + 36f) * density - inset
-            val t = 4 * ROW * density + inset
-            val b = 5 * ROW * density - inset
-            val inside = d.labels.filter { (_, p, _) -> p.first in l..r && p.second in t..b }.map { it.first }
-            assertEquals(label, listOf(label), inside)
-        }
+        val letters = "qwertyuiopasdfghjklzxcvbnm"
+        assertEquals((letters.map { it.toString() } + letters.uppercase().map { it.toString() } + listOf("ㅙ", "ㅞ")).sorted(), corners(d).sorted())
+        // Without English (numeric-like fields): ㄹ draws its label only, and the only corners are ㅙ ㅞ.
+        show(TapLayouts.DUBEOLSIK)
+        val plain = draw()
+        val inPlain = plain.labels.filter { (_, p, _) -> p.first in left..right && p.second in top..bottom }.map { it.first }
+        assertEquals(listOf("ㄹ"), inPlain)
+        assertEquals(listOf("ㅙ", "ㅞ"), corners(plain).sorted())
     }
 
     @Test
