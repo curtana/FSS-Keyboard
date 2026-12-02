@@ -129,8 +129,12 @@ class TapKeyboardChordViewTest {
             colors += paint.color
         }
 
+        /** The colour of every text drawn, by text (FSS#157: the Hangul hints have their own). */
+        val textColors = LinkedHashMap<String, Int>()
+
         override fun drawText(text: String, x: Float, y: Float, paint: Paint) {
             textSizes.putIfAbsent(text, paint.textSize)
+            textColors.putIfAbsent(text, paint.color)
             texts += Triple(text, x, y)
         }
     }
@@ -442,5 +446,70 @@ class TapKeyboardChordViewTest {
         Touches(view).tap(0, cx("ctrl"), cy("ctrl"))
         assertTrue(hangulDrawn(draw()))
         assertEquals("ㅊ", node("c").contentDescription.toString())
+    }
+
+    // CV-15..CV-17: the Dubeolsik jamo on the QWERTY keys (FSS#157, SRS FR-TAP-01c ⑤⑥⑧).
+
+    @Test
+    fun `CV-15 the Hangul QWERTY draws its jamo light blue in the upper corners, every other hint grey, one size`() {
+        show(TapLayouts.QWERTY_HANGUL)
+        val d = draw()
+        val blue = 0xFF8EC5FF.toInt()
+        val grey = 0xFFB0B0B0.toInt()
+        val r = view.keyAt(index("r"))!!
+        val rect = android.graphics.Rect().also { view.keyBoundsPx(index("r"), it) }
+        fun at(s: String) = d.texts.filter { it.first == s }
+        // r: ㄱ at the left of its top edge, ㄲ at the right, R in the middle (one row of text, same y).
+        val g = at("ㄱ").single { it.second < rect.centerX() && it.second >= rect.left }
+        val gg = at("ㄲ").single()
+        val cap = at("R").single()
+        assertTrue(g.second < cap.second && cap.second < gg.second)
+        assertEquals(g.third, cap.third, 0.01f)
+        assertEquals(g.third, gg.third, 0.01f)
+        assertTrue(g.third < rect.centerY())
+        assertEquals(blue, d.textColors["ㄱ"])
+        assertEquals(blue, d.textColors["ㄲ"])
+        assertEquals(grey, d.textColors["R"])
+        assertEquals(grey, d.textColors["["])   // i ← stays grey
+        // One size with the other hints (40 % of the label) at the default row height.
+        assertEquals(d.textSizes.getValue("R"), d.textSizes.getValue("ㄱ"), 0.01f)
+        assertEquals(view.labelTextSizePx * 0.4f, d.textSizes.getValue("ㄱ"), 0.01f)
+        // 26 ↖ and 7 ↗ hints in blue, nothing else blue; the names stay the English letters (OD-9).
+        val blueTexts = d.texts.filter { d.textColors[it.first] == blue }.map { it.first }
+        assertEquals(33, blueTexts.size)
+        assertEquals("r", node("r").contentDescription.toString())
+        assertEquals(TapLayouts.QWERTY_HANGUL.keys[index("r")], r)
+    }
+
+    @Test
+    fun `CV-16 Ctrl or Alt on hides the Hangul hints - the drawing of the QWERTY without Hangul - and off brings them back`() {
+        val (qwerty, qwertyNames) = qwertyDrawing(setOf(ChordModifier.CTRL))
+        show(TapLayouts.QWERTY_HANGUL)
+        val off = draw().texts
+        assertTrue(hangulDrawn(draw()))
+        touch.tap(0, cx("ctrl"), cy("ctrl"))
+        assertFalse(hangulDrawn(draw()))
+        assertEquals(qwerty, draw().texts)
+        assertEquals(qwertyNames, TapLayouts.QWERTY.keys.map { node(it.id).contentDescription.toString() })
+        touch.tap(0, cx("ctrl"), cy("ctrl"))
+        assertEquals(off, draw().texts)
+        // The Dubeolsik view with Ctrl on draws the same QWERTY, without Hangul hints (FR-TAP-15 ⑥).
+        show(TapLayouts.DUBEOLSIK)
+        touch.tap(0, cx("ctrl"), cy("ctrl"))
+        assertEquals(qwerty, draw().texts)
+    }
+
+    @Test
+    fun `CV-17 HintFit keeps the hint size when an edge's three hints fit and scales them down when they would overlap`() {
+        assertEquals(1f, HintFit.scale(30f, left = 8f, center = 6f, right = 8f, gap = 2f), 0f)    // 2·8 + 6 + 4 = 26
+        assertEquals(1f, HintFit.scale(26f, left = 8f, center = 6f, right = 8f, gap = 2f), 0f)    // just fits
+        assertEquals(0.5f, HintFit.scale(15f, left = 8f, center = 6f, right = 4f, gap = 2f), 1e-4f)   // (15 − 4) / 22
+        assertEquals(1f, HintFit.scale(10f, left = 0f, center = 6f, right = 0f, gap = 2f), 0f)    // one hint: nothing to overlap
+        assertEquals(0.5f, HintFit.scale(10f, left = 8f, center = 0f, right = 8f, gap = 2f), 1e-4f)   // corners only: (10 − 2) / 16
+        assertEquals(0f, HintFit.scale(2f, left = 8f, center = 6f, right = 8f, gap = 2f), 0f)
+        // Larger rows make larger hints on keys of the same width: from some height on, smaller than 40 % of the label.
+        show(TapLayouts.QWERTY_HANGUL, widthDp = 300f, rowDp = 120f)
+        val d = draw()
+        assertTrue(d.textSizes.getValue("ㅃ") <= view.labelTextSizePx * 0.4f + 0.01f)
     }
 }

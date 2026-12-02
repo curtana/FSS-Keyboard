@@ -304,6 +304,9 @@ class TapKeyboardView(
 
     internal val keyCount: Int get() = logic.geometry?.keys?.size ?: 0
 
+    /** The layout set (tests: which QWERTY the service chose, FSS#157). */
+    internal val tapLayout: TapLayout? get() = layout
+
     /** The side margin the key geometry was built with, dp; null before the first size (tests). */
     internal val geometrySideDp: Float? get() = logic.geometry?.sideDp
 

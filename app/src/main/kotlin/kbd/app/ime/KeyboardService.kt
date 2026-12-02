@@ -66,7 +66,8 @@ class KeyboardService : InputMethodService() {
     private var pad: GraffitiPadView? = null
     private lateinit var recognizers: GraffitiRecognizers
     /** The QWERTY or Dubeolsik view on screen, null in the other modes; it shows Ctrl and Alt on (FSS#98). */
-    private var tapView: TapKeyboardView? = null
+    internal var tapView: TapKeyboardView? = null
+        private set
     /** The built-in templates, also drawn by the stroke guide (FR-GRF-09c, LLD-05 §10). */
     private var templates: TemplateSet = TemplateSet(emptyMap())
 
