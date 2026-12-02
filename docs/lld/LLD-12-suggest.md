@@ -2,7 +2,7 @@
 
 - 대응 HLD 절: 5B(5B.1 언어 중립 경계 ~ 5B.6 차수), 7.3(설정·영문 사전 줄), 8장(단어 후보 줄), 9장(단어 후보 줄), 10장 R22~R27, 11장(단어 후보 줄), 12장(조합 구간 없이 기억하는 결정)
 - 버전 **0.3** (2026-12-02)
-- 0.3(FSS#161, SRS 0.99 FR-SUG-10, HLD 0.92 5B.3, 오너 결정 2026-12-02 "띄워(비밀번호만 끔)"): **입력창 표 완화** — 8.1: `autocompleteAllowed = fieldClass != OTHER && !isPassword`. 0.1의 칸 `noSuggest`와 상수 URI·이메일 주소·웹 이메일 주소·`TYPE_TEXT_FLAG_NO_SUGGESTIONS`는 쓰는 곳이 없어져 지웠다(위치 인자 5개 생성은 그대로). `TYPE_NULL`은 표에서 그대로 끔(읽기 실패에 기대지 않음). D-93. 시험 FI-13~FI-21·SV-03·SV-09(LLD-11 0.72)
+- 0.3(FSS#161, SRS 0.100 FR-SUG-10, HLD 0.93 5B.3, 오너 결정 2026-12-02 "띄워(비밀번호만 끔)"): **입력창 표 완화** — 8.1: `autocompleteAllowed = fieldClass != OTHER && !isPassword`. 0.1의 칸 `noSuggest`와 상수 URI·이메일 주소·웹 이메일 주소·`TYPE_TEXT_FLAG_NO_SUGGESTIONS`는 쓰는 곳이 없어져 지웠다(위치 인자 5개 생성은 그대로). `TYPE_NULL`은 표에서 그대로 끔(읽기 실패에 기대지 않음). D-93. 시험 FI-13~FI-21·SV-03·SV-09(LLD-11 0.72)
 - 0.2(FSS#157, SRS 0.98 FR-SUG-04 ①②③⑥·FR-TAP-01c ⑨, HLD 0.91 5B.3 "`InputDispatcher`", TBD-44 OD-1~10 오너 확정 2026-12-02 "전부 권장대로" OD-7): **영문 쿼티의 ↖·↗ 한글 자모와 후보** — 13절: 자모 결과를 조합기에 넘기기 전에 `SuggestKey.Text(자모)`로 알림(새 사건 종류 없음 — 영문 공급자는 단어 글자가 아니라서 단어 끝으로 다룸: `Typing`/`None` → `None(true)`, `JustPicked` → `None(true)`·자동 공백 남김, 엿보기 없음). 조합 중 ⌫ = `Backspace` → `None(false)`(앞 글자 모름). 공급자 코드는 바꾸지 않았다(7.3 표가 이미 그 결과). 8.4: 장부에 `cursorAt(c)`(조합 쓰기의 예상 커서 — 한글 조합 판정의 `predictedSel`과 같은 값)·`kept()`(확정 `finishComposingText`)를 더하고 `show`는 판정이 커서를 알 때 이것을, 모를 때만 `unknown()`을 부름(0.1은 늘 `unknown()`). 14절: `onUpdateSelection`이 `USER_MOVED`(조합 중 사용자가 커서를 옮김)이면 장부 결과와 상관없이 `reset(CURSOR)`. D-92. 시험 QI-08~QI-12, QS-02·QS-03(LLD-11 0.71)
 - 0.1(FSS#73, REQUIREMENTS 0.36 UR-A14 · SRS 0.97 3.9 FR-SUG-01~12·FR-SET-11·NFR-05·NFR-14·NFR-15·TBD-40(확정, 오너 결정 2026-11-24 "#145는 권장안대로 진행해")·TBD-41~43 · HLD 0.90 5B): 처음 판. 영문 쿼티의 사전 단어 완성, 고른 뒤 자동 공백(구두점 앞 지움, 직후 ⌫ 되돌리기), 축약형. 정한 세부 D-78~D-89(README 5절). 시험 ID는 [LLD-11-tests.md#7.12](LLD-11-tests.md#712-단어-후보-070-fss73-lld-12) — 이 문서는 함수와 규칙만 두고 기대값은 LLD-11에 둔다(README 2절 "참조").
 - 근거 분석(저장소 밖): `_workspace/analysis/en-autocomplete/`의 `code-integration.md`(코드 접점), `dictionary.md`(자료·라이선스·자료구조 측정), `scope.md`(동작 규칙). 이 문서의 파일:줄은 develop f1e8203 기준이다.
@@ -326,7 +326,7 @@ object WordChars {
 data class FieldInfo(
     val fieldClass: FieldClass, val isPassword: Boolean, val noLearning: Boolean, val multiLine: Boolean, val enterAction: Int?,
 ) {
-    /** SRS FR-SUG-10 표(0.99, FSS#161): 비밀번호와 클래스 없음(TYPE_NULL)만 끔. */
+    /** SRS FR-SUG-10 표(0.100, FSS#161): 비밀번호와 클래스 없음(TYPE_NULL)만 끔. */
     val autocompleteAllowed: Boolean get() = fieldClass != FieldClass.OTHER && !isPassword
 }
 ```
