@@ -1,7 +1,8 @@
 # LLD-08 입력기 생명주기·플랫폼 처리·모드 키
 
 - 대응 HLD 절: 8장(입력기 생명주기와 플랫폼 처리), 8.1(ModeController), 5A의 창 높이·바닥 정렬·처리 시점
-- 버전 **0.36** (2026-12-02)
+- 버전 **0.37** (2026-12-02)
+- 0.37(FSS#161, SRS 0.100 FR-SUG-10, HLD 0.93 5B.3): 2절 `FieldInfo` — 0.35의 칸 `noSuggest`를 지우고 `autocompleteAllowed = fieldClass != OTHER && !isPassword`(비밀번호와 클래스 없음만 끔). 명세는 [LLD-12-suggest.md](LLD-12-suggest.md) 0.3 8.1
 - 0.36(FSS#157, SRS 0.98 FR-TAP-01c ③④⑥⑦·FR-CMN-04·07·FR-SUG-04 ⑥, HLD 0.91 4.4·5A "조합기 수명"·5B.3·8장, TBD-44 OD-1~10 오너 확정 2026-12-02 "전부 권장대로"): **한글이 있는 쿼티와 조합기를 판정 하나로** — 새 3.3 `QwertyHangul`(app `kbd.app.ime`, 안드로이드 없음): `on(mode, field) = mode == QWERTY && !field.numericLike`, `layout(mode, field)`, `composer(mode, field)`. `showModeView`는 이 둘로 조합기와 탭 배치를 고른다(쿼티 + 숫자류 아님 = `TapLayouts.QWERTY_HANGUL` + 두벌식 정책 조합기, 숫자류 = `QWERTY` + 없음). 6.1 `onTapResult`의 자모 갈래를 `keyed(SuggestKey.Text(자모))`로 감쌈(LLD-12 13절). 4절 `ComposingController.show`·`finishComposing`이 커서 장부에 조합 쓰기의 예상 커서를 알림(LLD-12 8.4). 3절 `onUpdateSelection`: `USER_MOVED`면 장부 결과와 상관없이 후보 초기화(LLD-12 14절). 확정 시점·⌫는 지금 길 그대로(3.3 표). 시험 QI-01~QI-12, QS-01~QS-03(LLD-11 0.71)
 - 0.35(FSS#73, SRS 0.97 FR-SUG-01~10·FR-SET-11, HLD 0.90 5B.3·5B.4·8장): **영문 단어 후보** — 명세는 [LLD-12-suggest.md](LLD-12-suggest.md)에 두고 여기에는 닿는 자리만 적었다: 2절 `FieldInfo.noSuggest`·`autocompleteAllowed`(LLD-12 8.1), 3절 서비스 배선(14절), 4절 `EditorPort` 읽기·지우기 기본 구현·`ComposingController.applyEdits`·커서 장부(8.2~8.4 — 4.1의 판정은 그대로), 6절 `InputDispatcher.suggest`(13절), 7절 후보 줄 높이·놓기·안내표 버튼 기준(10절). 설정이 꺼져 있으면 이 문서의 모든 동작이 0.34와 같다
 - 0.34(FSS#98, SRS 0.87 FR-TAP-15~18, HLD 0.80 5A "조합 키 Ctrl·Alt"·8장·R13): **조합 키 Ctrl·Alt**(새 6.3) — `InputDispatcher`가 켜진 조합 키 집합 `chord`와 눌린 기능키마다 그 누름에 실린 집합을 갖는다(`onChordChanged` 알림, `clearChord()`). 글자·숫자·기호 키의 입구 `onTapResult(key, out, gesture)`와 기능키의 입구 `onFunctionDown` 맨 앞에서 조합 키 길(꺼냄 → 조합 확정 → `ChordKeys`(LLD-05A 2.4) → `ComposingController.chordKey` → `EditorPort.sendChord`)과 평소 길을 가른다(6.1). `AndroidEditorPort.sendChord`는 물리 자판과 같은 순서의 키 입력만 보낸다(4절). 서비스는 `onStartInputView`·`onFinishInputView`·`onFinishInput`·`onConfigurationChanged`·꺼진 모드의 자동 전환에서 `clearChord()`를 부르고, 조합 키가 바뀌면 탭 자판 뷰에 알린다(3절). Ctrl·Alt가 꺼져 있으면 0.32와 모든 길이 같다.
@@ -41,6 +42,7 @@
 ## 2. FieldInfo
 
 - 0.35(FSS#73): 마지막 칸 `noSuggest: Boolean = false`(NO_SUGGESTIONS 플래그, 문자 클래스의 URI·이메일 주소·웹 이메일 주소 변형)와 파생 `autocompleteAllowed` — [LLD-12-suggest.md](LLD-12-suggest.md) 8.1(판정 표, 시험 FI-13~FI-20).
+- 0.37(FSS#161): `noSuggest` 칸을 지움(위치 인자 5개 생성은 그대로). `autocompleteAllowed = fieldClass != FieldClass.OTHER && !isPassword` — LLD-12 8.1(판정 표, 시험 FI-13~FI-21).
 
 ```kotlin
 enum class FieldClass { TEXT, NUMBER, PHONE, DATETIME, OTHER }

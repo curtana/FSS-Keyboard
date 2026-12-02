@@ -6,7 +6,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** FI-01..FI-12 (LLD-11 §7.1, LLD-08 §2), FI-13..FI-20 (LLD-11 §7.12 (마), LLD-12 §8.1). Literal Android `InputType`/`EditorInfo` values. */
+/** FI-01..FI-12 (LLD-11 §7.1, LLD-08 §2), FI-13..FI-21 (LLD-11 §7.12 (마), LLD-12 §8.1). Literal Android `InputType`/`EditorInfo` values. */
 class FieldInfoTest {
 
     private companion object {
@@ -121,35 +121,36 @@ class FieldInfoTest {
     }
 
     @Test
-    fun `FI-13 text URI turns suggestions off`() {
+    fun `FI-13 text URI allows suggestions - FSS#161`() {
         val f = FieldInfo.from(TEXT_URI, 0)
-        assertFalse(f.autocompleteAllowed)
-        assertTrue(f.noSuggest)
+        assertTrue(f.autocompleteAllowed)
         assertFalse(f.isPassword)
     }
 
     @Test
-    fun `FI-14 text email address and web email address turn suggestions off`() {
-        assertFalse(FieldInfo.from(TEXT_EMAIL_ADDRESS, 0).autocompleteAllowed)
-        assertFalse(FieldInfo.from(TEXT_WEB_EMAIL_ADDRESS, 0).autocompleteAllowed)
+    fun `FI-14 text email address and web email address allow suggestions - FSS#161`() {
+        assertTrue(FieldInfo.from(TEXT_EMAIL_ADDRESS, 0).autocompleteAllowed)
+        assertTrue(FieldInfo.from(TEXT_WEB_EMAIL_ADDRESS, 0).autocompleteAllowed)
     }
 
     @Test
-    fun `FI-15 text with the no-suggestions flag, also multi-line, turns suggestions off`() {
-        assertFalse(FieldInfo.from(TEXT or NO_SUGGESTIONS, 0).autocompleteAllowed)
-        assertFalse(FieldInfo.from(TEXT or NO_SUGGESTIONS or MULTI_LINE, 0).autocompleteAllowed)
+    fun `FI-15 text with the no-suggestions flag, also multi-line, allows suggestions - FSS#161`() {
+        assertTrue(FieldInfo.from(TEXT or NO_SUGGESTIONS, 0).autocompleteAllowed)
+        assertTrue(FieldInfo.from(TEXT or NO_SUGGESTIONS or MULTI_LINE, 0).autocompleteAllowed)
     }
 
     @Test
-    fun `FI-16 number password, number, phone, datetime - no suggestions, number password not read as URI`() {
-        for (t in listOf(NUMBER_PASSWORD, NUMBER, PHONE, DATETIME)) assertFalse("$t", FieldInfo.from(t, 0).autocompleteAllowed)
-        assertFalse(FieldInfo.from(NUMBER_PASSWORD, 0).noSuggest)
+    fun `FI-16 number, phone, datetime allow suggestions, number password does not - FSS#161`() {
+        for (t in listOf(NUMBER, PHONE, DATETIME)) assertTrue("$t", FieldInfo.from(t, 0).autocompleteAllowed)
+        assertFalse(FieldInfo.from(NUMBER_PASSWORD, 0).autocompleteAllowed)
     }
 
     @Test
-    fun `FI-17 text password variations - no suggestions`() {
+    fun `FI-17 text password variations - no suggestions, also with the no-suggestions flag or no-learning`() {
         for (t in listOf(TEXT_PASSWORD, TEXT_VISIBLE_PASSWORD, TEXT_WEB_PASSWORD)) {
             assertFalse("$t", FieldInfo.from(t, 0).autocompleteAllowed)
+            assertFalse("$t", FieldInfo.from(t or NO_SUGGESTIONS, 0).autocompleteAllowed)
+            assertFalse("$t", FieldInfo.from(t, NO_PERSONALIZED_LEARNING).autocompleteAllowed)
         }
     }
 
@@ -173,8 +174,18 @@ class FieldInfoTest {
 
     @Test
     fun `FI-20 five positional arguments still build a field that allows suggestions`() {
-        val f = FieldInfo(FieldClass.TEXT, false, false, false, null)
-        assertFalse(f.noSuggest)
-        assertTrue(f.autocompleteAllowed)
+        assertTrue(FieldInfo(FieldClass.TEXT, false, false, false, null).autocompleteAllowed)
+    }
+
+    @Test
+    fun `FI-21 values seen in real apps allow suggestions - FSS#161`() {
+        // search box 0xa0001 = TEXT | MULTI_LINE | NO_SUGGESTIONS; note field 0x80011 = TEXT | URI | NO_SUGGESTIONS;
+        // web edit 0xa00a1 = TEXT | WEB_EDIT_TEXT | MULTI_LINE | NO_SUGGESTIONS
+        for (t in listOf(0xa0001, 0x80011, 0xa00a1)) {
+            val f = FieldInfo.from(t, 0)
+            assertEquals("$t", FieldClass.TEXT, f.fieldClass)
+            assertFalse("$t", f.isPassword)
+            assertTrue("$t", f.autocompleteAllowed)
+        }
     }
 }

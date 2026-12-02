@@ -207,28 +207,45 @@ class KeyboardServiceSuggestTest {
     }
 
     @Test
-    fun `SV-03 setting on, password, URI and number fields - empty bar, no reads`() {
+    fun `SV-03 setting on, every password field - empty bar, no reads`() {
         start(wordSuggest = true)
         startInput()
         waitAttached()
         val fields = listOf(
             InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD,
-            InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI,
+            InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,
+            InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD,
+            InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS,
+            InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD,
+        )
+        for (t in fields) {
+            text.setLength(0)
+            cursor = 0
+            startInput(field(t))
+            calls.clear()
+            type("the")
+            assertEquals("$t", emptyList<String>(), cells())
+            assertEquals("$t", emptyList<String>(), reads())
+        }
+    }
+
+    @Test
+    fun `SV-09 setting on, no-suggestions, URI, web edit and number fields - the bar shows they, there, then - FSS#161`() {
+        start(wordSuggest = true)
+        startInput()
+        waitAttached()
+        // 0xa0001 search box, 0x80011 note field, 0xa00a1 web edit (all with NO_SUGGESTIONS), email, number class
+        val fields = listOf(
+            0xa0001, 0x80011, 0xa00a1,
+            InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS,
             InputType.TYPE_CLASS_NUMBER,
         )
         for (t in fields) {
             text.setLength(0)
             cursor = 0
-            service.onStartInputView(field(t), false)
-            while (service.modes.current != InputMode.QWERTY) service.dispatcher.onModeKey()
-            calls.clear()
-            if (t == InputType.TYPE_CLASS_NUMBER) {
-                type("1")
-            } else {
-                type("the")
-            }
-            assertEquals("$t", emptyList<String>(), cells())
-            assertEquals("$t", emptyList<String>(), reads())
+            startInput(field(t))
+            type("the")
+            assertEquals("$t", listOf("they", "there", "then"), cells())
         }
     }
 
