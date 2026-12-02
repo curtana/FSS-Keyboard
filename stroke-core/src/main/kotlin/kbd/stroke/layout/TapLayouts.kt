@@ -6,8 +6,10 @@ import kbd.stroke.geom.Way
 
 /**
  * QWERTY and Dubeolsik tap layouts: six rows filling the window, 360 dp of keys per row, no
- * blanks, ↵ two rows high (LLD-05A §3.2, SRS 3.3, FSS#105). Both layouts share key positions, key ids and symbol
- * assignments (the ㅣ key is the l key, §3.3); numeric-like fields use [QWERTY] (§3.5).
+ * blanks, ↵ two rows high (LLD-05A §3.2, SRS 3.3, FSS#105). The layouts share key positions, key ids and symbol
+ * assignments (the ㅣ key is the l key, §3.3). QWERTY comes twice (FSS#157, LLD-05A §3.6): [QWERTY_HANGUL] with the
+ * Dubeolsik jamo on ↖ and ↗ for the QWERTY mode of ordinary fields and the practice, and [QWERTY] without them for
+ * numeric-like fields (§3.5), the chord keys and the drawing while Ctrl or Alt is on.
  */
 object TapLayouts {
 
@@ -79,16 +81,44 @@ object TapLayouts {
     private const val NUMBER_DIGITS = "1234567890"
     private const val NUMBER_UPS = "!@#$%^&*()"
 
+    /** QWERTY without Hangul: the layout of 0.97 as it was (numeric-like fields, [kbd.stroke.tap.ChordKeys], [shown]). */
     val QWERTY: TapLayout = build("QWERTY", dubeolsik = false)
     val DUBEOLSIK: TapLayout = build("DUBEOLSIK", dubeolsik = true)
 
     /**
+     * QWERTY with Hangul (owner, FSS#157, SRS FR-TAP-01c ①): [QWERTY] with, on each of the 26 letter keys, ↖ = the tap
+     * jamo and ↗ = the shift jamo of the Dubeolsik key of the same id. Computed from [DUBEOLSIK], never written by hand
+     * (TL-14 checks it); compound finals and compound vowels are not taken over. The diagonals make the 26 keys 8-way
+     * by the data alone ([TapKeyDef.eightWay]); everything else is [QWERTY]'s.
+     */
+    val QWERTY_HANGUL: TapLayout = withHangul(QWERTY, DUBEOLSIK)
+
+    /** The QWERTY layout of a field: with Hangul or without (FSS#157, one decision with the composer — LLD-08 §3.3). */
+    fun qwerty(hangul: Boolean): TapLayout = if (hangul) QWERTY_HANGUL else QWERTY
+
+    private fun withHangul(qwerty: TapLayout, dubeolsik: TapLayout): TapLayout {
+        val byId = dubeolsik.keys.associateBy { it.id }
+        val keys = qwerty.keys.map { k ->
+            if (k.kind != TapKeyKind.QWERTY_LETTER) return@map k
+            val d = byId.getValue(k.id)
+            val ways = buildMap<Way, Char> {
+                put(Diag.UP_LEFT, requireNotNull(d.jamo) { d.id })
+                d.shiftJamo?.let { put(Diag.UP_RIGHT, it) }
+            }
+            k.copy(dirJamo = ways)
+        }
+        return TapLayout("QWERTY_HANGUL", qwerty.rows, keys)
+    }
+
+    /**
      * The layout drawn for [layout] (SRS FR-TAP-15 ⑥, FSS#117): while Ctrl or Alt is on ([chordOn]) Dubeolsik is drawn
      * as QWERTY — labels, edge hints and screen reader names — since its keys then send the QWERTY key of their place
-     * (FR-TAP-16 ③). Only the drawing: touch, keys sent and composing stay [layout]'s. The two share key order, ids and
-     * places (TL-13), so key i of the result is drawn where key i of [layout] is.
+     * (FR-TAP-16 ③). Since FSS#157 (FR-TAP-01c ⑥, OD-4) [QWERTY_HANGUL] is drawn as [QWERTY] too: its diagonals then
+     * send the tap's key, so the Hangul hints go. Only the drawing: touch, keys sent and composing stay [layout]'s. The
+     * layouts share key order, ids and places (TL-13), so key i of the result is drawn where key i of [layout] is.
      */
-    fun shown(layout: TapLayout, chordOn: Boolean): TapLayout = if (chordOn && layout === DUBEOLSIK) QWERTY else layout
+    fun shown(layout: TapLayout, chordOn: Boolean): TapLayout =
+        if (chordOn && (layout === DUBEOLSIK || layout === QWERTY_HANGUL)) QWERTY else layout
 
     private fun build(name: String, dubeolsik: Boolean): TapLayout {
         val keys = mutableListOf<TapKeyDef>()

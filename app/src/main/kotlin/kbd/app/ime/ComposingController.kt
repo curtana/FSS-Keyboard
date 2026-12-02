@@ -51,18 +51,24 @@ class ComposingController(private val port: EditorPort) {
         val base = r.composing
         val d = base + pendingGlyph
         val writes = r.committed.isNotEmpty() || d.isNotEmpty() || composingShown.isNotEmpty()
-        if (writes) ledger.unknown()
+        // The ledger takes the cursors the composing verdict expects (FSS#157, LLD-12 §8.4): composing on the QWERTY
+        // keeps the word suggestions. Not known to the verdict: unknown to the ledger too.
+        val known = predictedSel != -1
+        if (writes && !known) ledger.unknown()
         batch {
             if (r.committed.isNotEmpty()) {
                 port.commitText(r.committed)
                 expectCommit(r.committed)
+                if (known) ledger.cursorAt(predictedSel)
             }
             if (d.isNotEmpty()) {
                 port.setComposingText(d)
                 expectComposing(d)
+                if (known) ledger.cursorAt(predictedSel)
             } else if (composingShown.isNotEmpty()) {
                 port.setComposingText("")
                 expectComposing("")
+                if (known) ledger.cursorAt(predictedSel)
             }
         }
         composingShown = d
@@ -75,6 +81,7 @@ class ComposingController(private val port: EditorPort) {
         if (composingShown.isEmpty()) return
         if (glyph.isNotEmpty()) dropGlyph()
         port.finishComposingText()
+        ledger.kept()   // the span's end is the cursor already; its notice is ours (FSS#157)
         clearComposing()
     }
 

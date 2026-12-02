@@ -71,6 +71,8 @@ object ChordKeys {
      * where it types the same jamo as the tap (ㅁ ↑ = Shift + M, FR-TAP-16 ③). An up or down rub counts as a tap:
      * a PC keyboard has no superscripts or subscripts (FR-TAP-16 ②). A diagonal of an 8-way key (ㄹ, FSS#109) is
      * the QWERTY key's diagonal, which has nothing, so it sends the tap's key without Shift (ㄹ ↖ = F, FR-TAP-02e ⑧).
+     * The QWERTY here is [TapLayouts.QWERTY], the one without Hangul (FSS#157, OD-3): a ↖ or ↗ of the Hangul QWERTY
+     * keys sends the tap's key too (c ↖ = C, r ↗ = R), and a jamo never reaches the text check below.
      */
     fun ofTap(keyId: String, g: TapGesture): ChordStroke {
         val key = requireNotNull(TapLayouts.QWERTY.keys.firstOrNull { it.id == keyId && it.kind != TapKeyKind.FUNCTION }) { keyId }

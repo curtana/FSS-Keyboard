@@ -30,9 +30,6 @@ import kbd.hangul.cheonjiin.CheonjiinAssembler
 import kbd.graffiti.recognize.TemplateLoader
 import kbd.graffiti.recognize.TemplateSet
 import kbd.graffiti.state.GraffitiState
-import kbd.hangul.compose.ComposePolicy
-import kbd.hangul.compose.HangulComposer
-import kbd.stroke.layout.TapLayouts
 import kbd.stroke.threshold.ThresholdDefaults
 import kbd.stroke.threshold.Thresholds
 import kbd.suggest.ResetReason
@@ -164,13 +161,16 @@ class KeyboardService : InputMethodService() {
 
     override fun onUpdateSelection(oldSelStart: Int, oldSelEnd: Int, newSelStart: Int, newSelEnd: Int, candidatesStart: Int, candidatesEnd: Int) {
         super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
-        when (composing.onUpdateSelection(newSelStart, newSelEnd, candidatesStart, candidatesEnd)) {
+        val verdict = composing.onUpdateSelection(newSelStart, newSelEnd, candidatesStart, candidatesEnd)
+        when (verdict) {
             SelectionVerdict.USER_MOVED -> dispatcher.onCursorMoved(newSelStart, newSelEnd, candidatesStart, candidatesEnd)
             SelectionVerdict.OTHER_MOVED -> dispatcher.onCursorMovedNoComposing()
             SelectionVerdict.OWN -> Unit
         }
         // Once per notice, after the verdict above: a change the keyboard's writes do not explain (FR-SUG-04 ②, 09 ②).
-        if (!composing.isOwnCursorChange(newSelStart, newSelEnd)) suggestion.reset(ResetReason.CURSOR)
+        // A move off a composing syllable is the user's, though finishing it there was the keyboard's write (FSS#157).
+        val own = composing.isOwnCursorChange(newSelStart, newSelEnd)
+        if (!own || verdict == SelectionVerdict.USER_MOVED) suggestion.reset(ResetReason.CURSOR)
     }
 
     /**
@@ -259,22 +259,16 @@ class KeyboardService : InputMethodService() {
     /** LLD-08 §3.1 `showModeView`; the composer is re-created for the mode (D-10). */
     private fun showModeView(mode: InputMode, f: FieldInfo) {
         suggestion.mode = mode   // leaving QWERTY drops the word (FR-SUG-01 ③, 09 ②)
-        dispatcher.composer = when (mode) {
-            InputMode.DUBEOLSIK -> HangulComposer(ComposePolicy.DUBEOLSIK, ::onInvalidComposerEvent)
-            InputMode.GRAFFITI -> HangulComposer(ComposePolicy.GRAFFITI, ::onInvalidComposerEvent)
-            InputMode.QWERTY -> null
-        }
+        // One decision for the composer and the QWERTY shown (FSS#157, LLD-08 §3.3): the Hangul QWERTY of an ordinary
+        // field composes with the Dubeolsik policy; a numeric-like field's QWERTY has no Hangul and no composer.
+        dispatcher.composer = QwertyHangul.composer(mode, f, ::onInvalidComposerEvent)
         // Attached before enterMode() (G6) and before the view exists; null outside graffiti (LLD-08 §6).
         dispatcher.graffiti = if (mode == InputMode.GRAFFITI) graffiti else null
         pad = null
         tapView = null
         if (!::root.isInitialized) return
         if (mode == InputMode.GRAFFITI) root.enableGuide(templates, feedback) else root.disableGuide()   // FR-GRF-09
-        val tapLayout = when (mode) {
-            InputMode.QWERTY -> TapLayouts.QWERTY   // numeric-like fields too (FR-CMN-04, LLD-05A §3.5)
-            InputMode.DUBEOLSIK -> TapLayouts.DUBEOLSIK
-            InputMode.GRAFFITI -> null
-        }
+        val tapLayout = QwertyHangul.layout(mode, f)   // numeric-like fields: QWERTY without Hangul (FR-CMN-04, FR-TAP-01c ③)
         if (tapLayout != null) {
             val view = TapKeyboardView(this, dispatcher, guard, feedback)
             view.setLayout(tapLayout, thresholds, settings.rowHeightDp)

@@ -9,6 +9,7 @@ import kbd.app.ime.EditorPort
 import kbd.app.ime.InputDispatcher
 import kbd.app.ime.InputMode
 import kbd.app.ime.ModeController
+import kbd.app.ime.QwertyHangul
 import kbd.app.store.ErrorLog
 import kbd.app.store.Settings
 import kbd.app.view.TapSink
@@ -114,7 +115,9 @@ class PracticeInput(
 
     val dispatcher = InputDispatcher(ModeController(listOf(mode), mode), composing, feedback) {}.also {
         it.composer = when (board) {
-            PracticeBoard.TAP_QWERTY -> null   // QWERTY commits at once (LLD-08 §3.1)
+            // The real QWERTY (FSS#157, OD-6): its ↖ ↗ jamo compose with the Dubeolsik policy, and the item judge
+            // counts what composes as typed, so a jamo is a wrong action at once (FR-TAP-01c ⑦, LLD-07 §2.3).
+            PracticeBoard.TAP_QWERTY -> if (QwertyHangul.IN_PRACTICE) HangulComposer(ComposePolicy.DUBEOLSIK) else null
 
             PracticeBoard.GRAFFITI -> HangulComposer(ComposePolicy.GRAFFITI)
         }
