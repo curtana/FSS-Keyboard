@@ -1,6 +1,7 @@
 # 상세 설계 (LLD)
 
-- 문서: LLD, 버전 **0.64** (2026-12-02)
+- 문서: LLD, 버전 **0.65** (2026-12-02)
+- 0.65(FSS#161 오너 결정 2026-12-02 "띄워(비밀번호만 끔)", REQUIREMENTS 0.38 UR-A14·SRS 0.99 FR-SUG-10·HLD 0.92 5B.3): **단어 후보 입력창 표 완화** — LLD-12 0.3(8.1 `autocompleteAllowed = fieldClass != OTHER && !isPassword`, `noSuggest` 칸 삭제), LLD-08 0.37(2절), LLD-11 0.72(FI-13~FI-17·FI-20 새 기대, FI-21, SV-03 비밀번호 전부, SV-09). 3절 추적표 FR-SUG-10, 5절 D-93. LLD와 구현을 한 PR로 묶음(작업이 작음)
 - 0.64(FSS#157 오너 요청 2026-12-02, REQUIREMENTS 0.37 UR-A15·SRS 0.98 FR-TAP-01c·02c ②·02e ⑧·15 ⑥·16 ②·FR-CMN-04·07·FR-SUG-04·TBD-44(OD-1~10 오너 확정 2026-12-02 "전부 권장대로")·HLD 0.91 4.4·5A·5B.3·8장·11장·13장·R28): **영문 쿼티 키의 두벌식 한글 ↖·↗** — LLD-05A 0.27(3.6 쿼티 배치 둘: 한글이 없는 `QWERTY` = 0.97 그대로, 한글이 있는 `QWERTY_HANGUL` = 두벌식 데이터에서 계산한 ↖·↗, 데이터로 8방향, `shown`이 켜진 동안 한글 숨김, `ChordKeys`는 한글 없는 쪽, `isHangulHint`·`HANGUL_HINT_COLOR`·`HintFit`), LLD-08 0.36(3.3 `QwertyHangul` — 배치와 조합기를 판정 하나로, 확정·⌫는 지금 길), LLD-12 0.2(자모 = `Text` 단어 끝 사건, 장부의 조합 쓰기 `cursorAt`·`kept`, `USER_MOVED` 초기화), LLD-07 0.42(연습 자판 = 한글이 있는 쿼티 + 두벌식 정책 조합기), LLD-11 0.71(5.11 QH-01~QH-08, 7.13 QI-01~QI-12·QS-01~QS-03·CV-15~CV-17·PR-39, DV-46). 3절 추적표 FR-TAP-01c, 5절 D-90~D-92. 이 판은 LLD와 구현을 한 PR로 묶었고 영문 작업지시서를 따로 쓰지 않았다(작업이 작음 — PM 지시)
 - 0.63(FSS#73, REQUIREMENTS 0.36 UR-A14·SRS 0.97 3.9 FR-SUG-01~12·FR-SET-11·NFR-05·NFR-14·NFR-15·TBD-40(확정)~43·HLD 0.90 5B): **영문 단어 후보 1단계** — 새 파일 [LLD-12-suggest.md](LLD-12-suggest.md) 0.1(모듈 `core-suggest`, 사전 자료 형식, 배열 트라이 위 K = 4, `CaseRule`, 언어 중립 공급자 계약, `EnglishWordSource` 상태 기계, `FieldInfo.autocompleteAllowed`, `EditorPort` 읽기·지우기 기본 구현, `ComposingController.applyEdits`, 커서 장부 `OwnEditLedger`, `SuggestionBarView`, `KeyboardRootView` 후보 줄, 설정, `SuggestionController`, 배선, 사전 빌드 도구·`NOTICE`). LLD-03 0.38(모듈·의존·패키지), LLD-07 0.41(설정 `word_suggest`·묶음 "단어 후보"), LLD-08 0.35(닿는 자리), LLD-09 0.22(실패 셋), LLD-11 0.70(7.12 시험, DV-45). 3·4절 추적표, 5절 D-78~D-89. 설정 끔이면 동작이 0.62와 같다
 - 0.62(FSS#140, SRS 0.96 FR-SET-10, HLD 0.89 7.3·13장): 설정 화면 맨 아래의 읽기 전용 "버전"(버전 이름·코드, 릴리스 / 개발 · 커밋 짧은 해시 · 빌드 날짜) — LLD-07 0.40(7절 표, 새 7.1 `BuildInfo`와 `BuildConfig` 값 출처), LLD-11 0.69(7.11 BI-01~BI-05). 저장 형식 변화 없음
@@ -178,7 +179,7 @@ LLD-03(공통 타입) → LLD-04(변 통과 판정·조합기) → LLD-05A·05 �
 | FR-SUG-07 | LLD-12 7.3 `JustPicked` 행, 6.1 `WriteThenPass`, 8.3 `then` | ES-21~ES-24, ES-31, ES-33, PW-04, PW-05, SU-03, SU-04 |
 | FR-SUG-08 | LLD-12 7.3 ⌫ 행, 6.1 `Consume`·`OnFail.PASS` | ES-25~ES-29, ES-34, SU-06, SU-15, SX-07 |
 | FR-SUG-09 | LLD-12 7.3 초기화 키, 12.1 `chordOn`, 13절, 14절 | ES-30, ES-35, SX-03, SX-04, SV-04, SV-06, SV-07 |
-| FR-SUG-10 | LLD-12 8.1 `FieldInfo.autocompleteAllowed`, 12.1 | FI-13~FI-20, SU-01, SV-03 |
+| FR-SUG-10 | LLD-12 8.1 `FieldInfo.autocompleteAllowed`, 12.1 | FI-13~FI-21, SU-01, SV-03, SV-09 |
 | FR-SUG-11 | LLD-12 3절 자료 형식, 4절, 14절 따로 읽기, 16절 빌드 도구·`NOTICE` | WD-10, WD-11, SV-02, SV-08, DT-01~DT-09 |
 | FR-SUG-12 | LLD-12 1절(만들지 않는 것), 6.3 | (시험 없음) |
 | NFR-14 (0.63) | LLD-12 4절 찾기, 8.2 읽는 때, 12.1, 14절 따로 읽기 | WD-13, SU-01, SV-01, DV-45 ⑥ |
@@ -358,6 +359,7 @@ LLD가 더한 내부 구성 요소(HLD 구성 요소를 나눈 것): `KeyHitTest
 | D-90 | (0.64, FSS#157) 쿼티 한글의 데이터 모양 = **배치 둘**: `TapLayouts.QWERTY`는 한글이 없는 쿼티로 이름·데이터를 그대로 두고 `QWERTY_HANGUL`을 더함(`qwerty(hangul)`로 고름). 한글 표시 색 = `HANGUL_HINT_COLOR` 0xFF8EC5FF, 고르는 기준 = `isHangulHint`(쿼티 글자 키 + 그 방향 자모 배정) | LLD-05A 3.4·3.6, 4절 | HLD 5A가 "배치 둘인지, 배치 하나에 한글 켬 값인지"와 알리는 방법을 LLD에. 이름을 그대로 두면 숫자류 입력창·`ChordKeys`·`GraffitiPadGeometry`와 기존 시험(쿼티 4방향 단언)이 손대지 않고 맞다. 색은 SRS 권장값(OD-8 확정) |
 | D-91 | (0.64, FSS#157) 한 변의 세 표시가 겹치면 그 키의 모든 표시를 `HintFit.scale`만큼 줄임(위·아래 변 중 작은 값, gap 2dp, 가운데 정렬 표시는 양쪽 표시의 큰 쪽 기준) | LLD-05A 4절 | SRS FR-TAP-01c ⑤가 "겹치지 않게 그리는 방법은 LLD". 기본 줄 높이에서는 1(크기 그대로)이라 다른 키·다른 판과 같게 보이고, 줄 높이를 키울 때만 그 키가 작아진다. 표시를 빼는 것보다 정보가 남는다 |
 | D-92 | (0.64, FSS#157) 후보: 자모는 새 사건 없이 `SuggestKey.Text(자모)`, 장부에 조합 쓰기는 조합 판정의 예상 커서를 그대로 `cursorAt`으로(모르면 `unknown`), 확정은 `kept`, 조합 중 사용자 이동(`USER_MOVED`)은 장부와 상관없이 초기화 | LLD-12 8.4·13·14절 | HLD 5B.3 권장(사건 종류·같은 값). 공급자 코드가 그대로이고 판정·장부가 한 값을 써 어긋나지 않는다. `finishAfterUserMove`가 장부를 모름으로 두어 사용자 이동이 내 쓰기로 설명되는 구멍을 서비스에서 막음(QS-03이 수정 전 실패) |
+| D-93 | (0.65, FSS#161) `TYPE_NULL`(클래스 `OTHER`)은 `autocompleteAllowed`에서 그대로 끔 — 읽기 실패에 맡기지 않음 | LLD-12 8.1 | 이슈는 "읽기가 null이면 자연히 꺼진다"고 적었지만 `canReadText`는 포트의 성질이고 앞 글자를 아는 상태에서는 엿보지 않아 후보가 보일 수 있다(누르면 전제 읽기 null로 아무것도 안 씀). SRS 0.99 표의 "끔" 행 그대로 |
 | D-54 | 긋기 자판·연습 자판은 키 폭의 0.8보다 넓은 가운데 라벨을 줄여 그림(천지인 키 "ㆍ ㅡ ㅣ") | LLD-04 8.1·9절, LLD-07 2.3 | 에뮬레이터에서 라벨이 키 밖으로 잘림을 확인(이슈 #160) |
 
 - **0.51(FSS#95):** 긋기 입력 모드·안내 팝업·옛 튜터만 다루던 결정(D-07, D-08, D-15의 안내 현재 글자, D-17, D-25의 긋기 자판 배치 데이터, D-30, D-37, D-54, D-57, D-58, D-62~D-64, D-65·D-66의 긋기 항목 부분 등)은 대상이 없어졌다. 그런 행의 "위치" 칸에 적힌 LLD-04 4~6·8~10절, LLD-06, SWIPE n.n은 그때의 자리이고 지금은 없다. 번호는 다시 쓰지 않는다.
@@ -864,3 +866,4 @@ T27(PR #78)·T30(PR #84) 구현 중 찾은 LLD 0.4의 빈틈이다. 두 PR이 �
 | 0.62 | 2026-11-18 | 설정 화면 "버전"(FSS#140): 근거 판 SRS 0.96·HLD 0.89. LLD-07 0.40(7절·7.1), LLD-11 0.69(7.11). 3절 추적표 FR-SET-10 |
 | 0.63 | 2026-11-24 | 영문 단어 후보 1단계(FSS#73): 근거 판 REQUIREMENTS 0.36·SRS 0.97·HLD 0.90. 새 LLD-12 0.1, LLD-03 0.38, LLD-07 0.41, LLD-08 0.35, LLD-09 0.22, LLD-11 0.70(7.12, DV-45). 1.1 목차·1.2 읽는 순서, 3절 추적표 FR-SET-11·FR-SUG-01~12·NFR-05·08·14·15, 4.1 HLD 5B, 4.2 구성 요소, 5절 D-78~D-89 |
 | 0.64 | 2026-12-02 | 영문 쿼티 키의 두벌식 한글 ↖·↗(FSS#157): 근거 판 REQUIREMENTS 0.37·SRS 0.98·HLD 0.91, TBD-44 OD-1~10 오너 확정 2026-12-02. LLD-05A 0.27, LLD-07 0.42, LLD-08 0.36, LLD-11 0.71, LLD-12 0.2. 3절 추적표 FR-TAP-01c·FR-SUG-04, 5절 D-90~D-92 |
+| 0.65 | 2026-12-02 | 단어 후보 입력창 표 완화(FSS#161, 오너 결정 2026-12-02 "띄워(비밀번호만 끔)"): 근거 판 REQUIREMENTS 0.38·SRS 0.99·HLD 0.92. LLD-08 0.37, LLD-11 0.72, LLD-12 0.3. 3절 추적표 FR-SUG-10, 5절 D-93 |

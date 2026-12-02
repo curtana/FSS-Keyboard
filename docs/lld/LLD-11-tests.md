@@ -1,7 +1,8 @@
 # LLD-11 시험 설계
 
 - 대응 HLD 절: 11장(시험 설계)
-- 버전 **0.71** (2026-12-02)
+- 버전 **0.72** (2026-12-02)
+- 0.72(FSS#161, SRS 0.99 FR-SUG-10, LLD-12 0.3 8.1): **입력창 표 완화(비밀번호만 끔)** — **새 기대로 바꾼 기존 시험(회귀가 아니라 FSS#161의 바뀐 표):** FI-13(URI)·FI-14(이메일)·FI-15(NO_SUGGESTIONS)·FI-16(숫자·전화·날짜시간 = true, 숫자 비밀번호 = false) — `noSuggest` 단언은 칸이 없어져 뺌(FI-13·FI-16·FI-20). FI-17에 + NO_SUGGESTIONS·+ 학습 금지 더함. 새 FI-21(실제 앱 값 0xa0001·0x80011·0xa00a1). SV-03은 비밀번호 입력창 전부로 바꿈(URI·숫자 입력창은 이제 후보가 있음), 새 SV-09(실제 앱 값·이메일·숫자 클래스 = 후보 있음)
 - 0.71(FSS#157, SRS 0.98 FR-TAP-01c·6장 T·D "쿼티 키의 두벌식 한글", HLD 0.91 11장, TBD-44 OD-1~10 오너 확정 2026-12-02, LLD-05A 0.27·LLD-08 0.36·LLD-12 0.2·LLD-07 0.42): **영문 쿼티 키의 두벌식 한글 ↖·↗** — 새 5.11 QH-01~QH-08(`QwertyHangulTest`, stroke-core JVM), 새 7.13 QI-01~QI-12(`QwertyHangulInputTest`, JVM), QS-01~QS-03(`KeyboardServiceQwertyHangulTest`, Robolectric), CV-15~CV-17(`TapKeyboardChordViewTest`), PR-39(`PracticeFlowTest`), PR-37에 연습 자판 = `QWERTY_HANGUL` 단언 하나, 8절 DV-46(실기 미확인). **HLD 11장 "새 기대로 바꿀 기존 시험":** 배치 이름 `TapLayouts.QWERTY`를 **한글이 없는 쿼티**로 남겼으므로(LLD-05A 3.6) 쿼티 배치에 8방향 키·`dirJamo`가 없다는 단언(TL-09·TL-10·TL-13·CV-14)과 쿼티 키 4방향 판정·결과 단언(TK-01~TK-24, TA-20 등 `TapLayouts.QWERTY`로 찾는 시험)은 **한글이 없는 쿼티에 대한 것으로 그대로 두고**, 한글이 있는 쿼티의 새 기대는 QH-01~QH-08이 따로 본다(바꾼 기존 기대값 없음)
 - 0.70(FSS#73, SRS 0.97 3.9 FR-SUG-01~11·FR-SET-11·NFR-05·NFR-14·NFR-15·6장 T 단어 후보, HLD 0.90 5B·11장, LLD-12 0.1): **영문 단어 후보 1단계** — 새 7.12: WD-01~WD-13(`WordDictionaryTest`, JVM — WD-10~WD-13은 실제 자료), CR-01~CR-05(`CaseRuleTest`), ES-01~ES-36(`EnglishWordSourceTest`), MOD-05(core-suggest 모듈 경계), FI-13~FI-20(`FieldInfoTest`), OL-01~OL-15(`OwnEditLedgerTest`), PW-01~PW-08(`ComposingEditsTest`), CP-07~CP-10(`AndroidEditorPortReadTest`, Robolectric), SB-01~SB-12(`SuggestionBarViewTest`), BR-01~BR-16(`KeyboardSuggestBarTest`), SS-16, SE-01(`SettingsSuggestTest`), PR-38, SU-01~SU-16(`SuggestionControllerTest`, JVM), SX-01~SX-09(`InputDispatcherSuggestTest`), SV-01~SV-08(`KeyboardServiceSuggestTest`, Robolectric), DT-01~DT-09(`tools/en-dict` 파이썬 시험). 8절 DV-45(실기 미확인), 9절 표. 기존 기대값은 바뀌지 않는다
 - 0.69(FSS#140, SRS 0.96 FR-SET-10, HLD 0.89 7.3, LLD-07 0.40 7.1): 설정 화면 "버전" — 새 7.11 BI-01~BI-04(`BuildInfoTest`, JVM: 릴리스·개발·git 없음·빈 값, 지금 빌드의 `BuildConfig`), BI-05(`SettingsVersionItemTest`, Robolectric + Compose UI: 맨 아래·읽기 전용·이름 한 번).
@@ -1297,14 +1298,15 @@ abcdefghijklmnopqrstuvwxyzabcdef 32 (32자)
 
 | ID | inputType / imeOptions | 기대 | 근거 |
 |---|---|---|---|
-| FI-13 | TEXT \| URI(0x11) | `autocompleteAllowed` false, `noSuggest` true, `isPassword` false | FR-SUG-10, 결정 7 |
-| FI-14 | TEXT \| EMAIL_ADDRESS(0x21) / TEXT \| WEB_EMAIL_ADDRESS(0xD1) | false / false | 〃 |
-| FI-15 | TEXT \| NO_SUGGESTIONS(0x80001) / + MULTI_LINE | false / false | FR-SUG-10 |
-| FI-16 | NUMBER \| NUMBER_PASSWORD(0x12) / NUMBER(0x02) / PHONE(3) / DATETIME(4) | 모두 false, 0x12의 `noSuggest` false(클래스가 TEXT 아님 — URI로 읽지 않음) | FR-SUG-10, FR-CMN-08 ① |
-| FI-17 | TEXT \| PASSWORD(0x81) / VISIBLE_PASSWORD(0x91) / WEB_PASSWORD(0xE1) | false | FR-SUG-10 |
-| FI-18 | TYPE_NULL(0) | `fieldClass` OTHER, false | FR-SUG-10 |
+| FI-13 | TEXT \| URI(0x11) | `autocompleteAllowed` **true**, `isPassword` false | FR-SUG-10(SRS 0.99, FSS#161) |
+| FI-14 | TEXT \| EMAIL_ADDRESS(0x21) / TEXT \| WEB_EMAIL_ADDRESS(0xD1) | **true** / **true** | 〃 |
+| FI-15 | TEXT \| NO_SUGGESTIONS(0x80001) / + MULTI_LINE | **true** / **true** | 〃 |
+| FI-16 | NUMBER(0x02) / PHONE(3) / DATETIME(4) / NUMBER \| NUMBER_PASSWORD(0x12) | **true** / **true** / **true** / false | FR-SUG-10(FSS#161), FR-CMN-08 ① |
+| FI-17 | TEXT \| PASSWORD(0x81) / VISIBLE_PASSWORD(0x91) / WEB_PASSWORD(0xE1), 각각 그대로 · + NO_SUGGESTIONS · + IME_FLAG_NO_PERSONALIZED_LEARNING | 모두 false | FR-SUG-10 |
+| FI-18 | TYPE_NULL(0) | `fieldClass` OTHER, false | FR-SUG-10, LLD-12 D-93 |
 | FI-19 | TEXT(1) / + MULTI_LINE / + AUTO_COMPLETE(0x10001) / + IME_FLAG_NO_PERSONALIZED_LEARNING / 변형 EMAIL_SUBJECT(0x31)·SHORT_MESSAGE(0x41)·LONG_MESSAGE(0x51)·PERSON_NAME(0x61)·POSTAL_ADDRESS(0x71)·WEB_EDIT_TEXT(0xA1)·PHONETIC(0xC1) | 모두 true | FR-SUG-10, TBD-40 ⑦⑪ |
-| FI-20 | 위치 인자 5개로 만든 `FieldInfo(TEXT, false, false, false, null)` | `noSuggest` false, `autocompleteAllowed` true(기존 호출이 그대로 컴파일) | LLD-12 8.1 |
+| FI-20 | 위치 인자 5개로 만든 `FieldInfo(TEXT, false, false, false, null)` | `autocompleteAllowed` true(기존 호출이 그대로 컴파일) | LLD-12 8.1 |
+| FI-21 | 실제 앱 값: 검색창 0xa0001(TEXT \| MULTI_LINE \| NO_SUGGESTIONS) / 메모 입력창 0x80011(TEXT \| URI \| NO_SUGGESTIONS) / 웹 편집창 0xa00a1(TEXT \| WEB_EDIT_TEXT \| MULTI_LINE \| NO_SUGGESTIONS) | 모두 `fieldClass` TEXT, `isPassword` false, `autocompleteAllowed` true | FR-SUG-10(FSS#161 증상) |
 
 #### (바) 커서 장부 `OwnEditLedger`·`ComposingController` — `kbd.app.ime.OwnEditLedgerTest`(JVM)
 
@@ -1437,12 +1439,13 @@ abcdefghijklmnopqrstuvwxyzabcdef 32 (32자)
 |---|---|---|---|
 | SV-01 | 설정 끔(기본), 문자 입력창에서 쿼티로 `the` · 스페이스 · ⌫ | 루트에 후보 줄 자식 없음, 입력 뷰 높이 0.96과 같음, 가짜 연결의 `getTextBeforeCursor`·`getTextAfterCursor`·`getSelectedText`·`deleteSurroundingText` 호출 0, 사전 읽기 시작 안 함 | FR-SUG-01 ①, NFR-14 ③ |
 | SV-02 | 설정 켬으로 서비스 시작, 사전(시험 사전을 주는 `dictionaryLoader`) 붙음, `the` | 후보 줄 칸 [they, there, then] | 14절 |
-| SV-03 | 설정 켬, 비밀번호·URI·숫자 입력창에서 `the` | 빈 줄, 읽기 호출 0 | FR-SUG-10 |
+| SV-03 | 설정 켬, 비밀번호 입력창 전부(문자 PASSWORD·VISIBLE_PASSWORD·WEB_PASSWORD, PASSWORD + NO_SUGGESTIONS, 숫자 비밀번호)에서 `the` | 빈 줄, 읽기 호출 0 | FR-SUG-10(SRS 0.99, FSS#161) |
 | SV-04 | 설정 켬, `the` 뒤 연결이 키보드 쓰기 위치로 `onUpdateSelection`을 보냄(글자마다, ⌫·⌫ 반복, 고르기, 공백 지우기, 되돌리기 뒤) / 다른 위치(사용자 터치) | 후보·상태 유지 / 빈 줄(초기화) | FR-SUG-04 ②, FR-SUG-09 ② |
 | SV-05 | 보이는 동안 설정 흐름으로 켬 → 끔 | 켬: 후보 줄 자식 생김, 높이 + `px(row)`, 사전 읽기 / 끔: 자식 없음, 높이 원래대로, 공급자 null | FR-SUG-01 ④, 11절 |
 | SV-06 | 설정 켬, 쿼티 `th` → 모드 키(두벌식) → 모드 키 두 번(쿼티로) | 두벌식에서 빈 줄·같은 높이, 쿼티로 돌아와도 빈 줄(지난 단어 없음) | FR-SUG-01 ③, 09 ② |
 | SV-07 | `th` 뒤 각각 `onFinishInputView` / `onFinishInput` / `onConfigurationChanged` / 같은 입력창 `onStartInputView(restarting)` | 빈 줄 | FR-SUG-09 ② |
 | SV-08 | `dictionaryLoader`가 예외 | 오류 기록에 `EnglishDictionary.load`·예외 이름만(단어 없음), 서비스 그대로, 빈 줄, 입력 평소대로 | FR-SUG-11 ③, NFR-05 |
+| SV-09 | 설정 켬, 입력창 0xa0001 / 0x80011 / 0xa00a1 / 문자 이메일 주소(0x21) / 숫자 클래스(0x02)마다 새로 들어가 쿼티로 `the` | 각각 후보 줄 칸 [they, there, then] | FR-SUG-10(SRS 0.99, FSS#161 증상) |
 
 #### (거) 사전 빌드 도구 — `tools/en-dict/test_build_en_words.py`(파이썬 `unittest`, venv, `testdata/`의 작은 입력)
 
