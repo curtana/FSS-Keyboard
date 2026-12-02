@@ -1,7 +1,8 @@
 # LLD-05A 탭 자판 (쿼티·두벌식)
 
 - 대응 HLD 절: 5A장(탭 자판)
-- 버전 **0.26** (2026-11-18)
+- 버전 **0.27** (2026-12-02)
+- 0.27(FSS#157 오너 요청 "영문자판 키 좌측 위에 한글 이벌식 자판 한글을 … 그방향으로 선을 그으면 입력도 해주고", SRS 0.98 FR-TAP-01c·02c ②·02e ⑧·15 ⑥·16 ②·FR-CMN-04·07·FR-SUG-04 ①②③⑥·TBD-44(OD-1~10 오너 확정 2026-12-02 "전부 권장대로"), HLD 0.91 4.4·5A "영문 쿼티 키의 두벌식 한글"·5B.3·8장·11장·13장·R28): **영문 쿼티 키의 두벌식 한글 ↖·↗** — 새 3.6: 쿼티 배치 둘, `TapLayouts.QWERTY`(한글이 없는 쿼티 — 0.26의 데이터 그대로, 숫자류 입력창·`ChordKeys`·켜진 동안의 그림)와 새 `TapLayouts.QWERTY_HANGUL`(한글이 있는 쿼티 — `QWERTY`의 글자 키 26개에 `dirJamo = {↖: 같은 id 두벌식 키의 jamo, ↗: 그 키의 shiftJamo}`를 **두벌식 데이터에서 계산**해 붙임, 손으로 적은 표 없음), `TapLayouts.qwerty(hangul)`. ↖ 배정이 있어 26키가 데이터만으로 8방향(`eightWay`, 2.1 판정 코드 그대로), 결과는 2.2의 대각선 길 그대로(↖·↗ = 자모, 빈 대각선 = 소문자). `shown(layout, chordOn)`은 켜진 동안 두벌식과 `QWERTY_HANGUL`을 `QWERTY`로(3.6, 한글 표시 숨김). `ChordKeys`는 `QWERTY`(한글 없음)로 찾으므로 코드 그대로 대각선 = 탭의 키(2.4). 새 `TapKeyResolver.isHangulHint(key, way)` = 쿼티 글자 키이고 그 방향에 자모 배정이 있음(데이터 기준, 3.4), `TapKeyboardView`는 그 표시를 `HANGUL_HINT_COLOR` 0xFF8EC5FF로, 한 변의 세 표시가 겹치면 그 키의 표시를 `HintFit`으로 줄인다(4절, D-90·D-91). 시험 QH-01~QH-08, CV-15~CV-17(LLD-11 0.71)
 - 0.26(FSS#141, SRS 0.95 FR-TAP-02d·02g ①, HLD 0.88 5A): **두벌식 짝 모음 긋기 빼기** — `TapLayouts.PAIR_VOWEL`을 지우고 `dirJamo = COMPOUND_JAMO[jamo] + COMPOUND_VOWEL[jamo]`(3.3). ㅗ ↑ · ㅓ ← · ㅏ → · ㅜ ↓는 배정 없음 = 탭(2.2 빈 방향), ㅓ·ㅏ는 `dirJamo`가 비어 4방향, ㅗ·ㅜ는 대각선 겹모음으로 8방향 그대로. 3.3 짝 모음 배정표 삭제, 겹모음 원리의 세로 뒤집기 조건을 "키 모음 자신의 짧은 획 방향(ㅗ ↑, ㅜ ↓)"으로(결과 같음, `COMPOUND_VOWEL` 그대로), 2.2 동작 표 두벌식 줄의 예, 3.4 `edgeHints` 예. 판정·표시·Ctrl·Alt 코드는 그대로
 - 0.25(FSS#117 오너 결정 "차라리 ctrl, alt가 눌리면 순간 자반을 영문으로 바꾸자 키 선택이되면 다시 한글로 돌아오고"·보탬, SRS 0.94 FR-TAP-15 ⑥, HLD 0.87 5A "켜진 동안 두벌식을 쿼티로 그림"): **Ctrl·Alt가 켜진 동안 두벌식을 쿼티로 그림** — `TapLayouts.shown(layout, chordOn)`(3.1), `TapKeyboardView`의 `onDraw`·`chordChanged()`·`shownKeyAt`(4절), 접근성 이름(7절). 시험 TL-13, CV-10~CV-14
 - 0.24(FSS#110 오너 결정 "모음은 획의 방향으로 해야지"·"좋아 대각선 써보자"·⌫ "한 단계씩", SRS 0.92 FR-TAP-02g·FR-HGL-04f·TBD-39, HLD 0.85 4.2·5A "두벌식 겹모음 한 번 긋기"): **두벌식 겹모음 한 번 긋기** — `TapLayouts.COMPOUND_VOWEL`(ㅗ → ㅘ · ↓ ㅚ · ↘ ㅙ, ㅜ ← ㅝ · ↑ ㅟ · ↙ ㅞ, ㅡ ↓ ㅢ)을 겹받침 표·짝 모음 표와 따로 두고 셋을 `TapKeyDef.dirJamo`로 합친다(3.3 "두벌식 겹모음 배정표"). **원리 둘을 나란히 적는다: 모음은 덧붙는 획이 뻗는 방향, 자음 겹받침은 뒤 자음 키의 위치.** ㅙ·ㅞ가 대각선이라 ㅗ(h)·ㅜ(n)는 데이터만으로 8방향 키가 되고(3.1 `eightWay`, 2.1 판정 그대로), ㅡ(m)는 4방향 그대로다. **판정·결과(`TapKeyResolver`)·표시(`edgeHints`·`drawHints`)·Ctrl·Alt(`ChordKeys`)·손 뗀 키 우선(`ReleaseKeyCompound`) 코드는 바꾸지 않았다** — 모두 데이터로 정해지고, 손 뗀 키 우선은 모음 키가 `COMPOUND_JONG`에 없어 이미 건너뛴다(4.1). 바뀐 코드는 `TapLayouts`의 표 하나와 `dirJamo` 합치기(셋, 한 방향에 둘이면 `require` 실패)다. 입력 단위를 획 단계로 나누는 것은 조합기 일이다(LLD-04 7.4). 꺾기(키를 벗어난 뒤 꺾음)는 SRS에서 폐기돼 분류기에 더하지 않았다. 시험 TL-09·TL-10(새 기대)·TL-12, TA-21·TA-22(새 기대)·TA-25, CM-15, GJ-02(새 기대), GV-01~GV-03, ID-43(LLD-11 0.65)
@@ -98,6 +99,8 @@ object TapKeyResolver {
 - 배정 기호(`text`)를 넣는 경로와 자모(`jamo`)를 넣는 경로는 호출자(`InputDispatcher`, LLD-08 6절)가 나눈다. 두벌식 조합 중 기호·숫자면 먼저 확정한다(FR-TAP-11a).
 - 근거: FR-TAP-01a, 01b, 02a, 02c, 02e, 02g, 03a, 11, FR-SWP-44, SRS 탭 자판 동작 표. 시험: TK-01~TK-24(표의 칸마다 하나), TA-01~TA-12, TA-21~TA-25.
 
+- 0.27(FSS#157): `QWERTY_HANGUL`의 쿼티 글자 키도 1번 대각선 길을 탄다 — ↖·↗ = `dirJamo`의 자모, 빈 대각선 = 탭(소문자). 탭·위아래좌우·↑↓ 문지르기는 `qwerty()` 그대로라 `QWERTY`와 같은 결과다(QH-05). 코드 변경은 주석뿐이다.
+
 ### 2.3 ScriptTables (윗첨자·아래첨자)
 
 ```kotlin
@@ -171,6 +174,8 @@ object ChordKeys {
   - 쿼티 배치의 모든 글자·숫자·기호 키(40개) × 모든 동작(탭 + 네 방향의 `Exit`·`ExitReturn`·`Rub` = 13가지)의 결과가 `CHARS`에 있다(대각선 넷의 세 동작도 있다 — 탭 결과, CM-14). 기호 배정(3.3)이 바뀌어 표에 없는 글자가 나오게 되면 시험 CM-10이 알린다. 실행 중에 없으면 예외이고 `EngineGuard`가 그 키 하나를 입력 없이 끝낸다(LLD-09 2절. 조합 키는 이미 꺼진 채 — LLD-08 6.3).
 - **`ofFunction(f)`** — 기능키는 표 없이 키 하나씩이고 Shift가 없다(FR-TAP-16 ②): `SPACE` → `SPACE`, `ENTER` → `ENTER`, `TAB` → `TAB`, `ARROW_LEFT/UP/DOWN/RIGHT` → `DPAD_LEFT/UP/DOWN/RIGHT`, `ESC` → `ESCAPE`, `DELETE` → `FORWARD_DEL`, `BACKSPACE` → `DEL`. `MODE`·`CTRL`·`ALT` → null(대상 키가 아님, FR-TAP-16 ①).
 - 근거: SRS FR-TAP-16 ①~③, FR-TAP-02e ⑧, FR-TAP-02g ⑦, 조합 키 대응표, HLD 5A "키 대응". 시험: CM-01~CM-15(LLD-11 5.6).
+
+- 0.27(FSS#157, SRS FR-TAP-16 ②, OD-3): `ofTap`이 찾는 배치는 **한글이 없는 쿼티**(`TapLayouts.QWERTY`, 3.6)다. 한글이 있는 쿼티에서 찾으면 ↖·↗ 결과가 자모라 `text`가 없어 `checkNotNull`이 예외를 낸다 — 그 길을 막는 것이 이 선택의 이유다. 결과: 쿼티 글자 키의 대각선 넷(나감·나갔다 돌아옴·문지르기) = 그 키 탭의 키, Shift 없음(c ↖ = C, r ↗ = R). 두벌식 ㄹ·ㅗ·ㅜ의 대각선도 그대로. 코드 변경은 주석뿐이다. 시험 QH-08, QI-06.
 
 ## 3. 자판 배치 데이터
 
@@ -297,12 +302,34 @@ object TapLayouts { val QWERTY: TapLayout; val DUBEOLSIK: TapLayout }
 - 자리(`TapKeyboardView.drawHints`, 4절): ↑ → 위 변 가운데, ← → 왼쪽 변 가운데(세로 가운데), ↓ → 아래 변 가운데, → → 오른쪽 변 가운데. **대각선(0.23, FR-TAP-02e ⑥)은 그 모서리:** ↖ = 위 줄 왼쪽(왼쪽 정렬, x = 왼쪽 + 2dp), ↗ = 위 줄 오른쪽(오른쪽 정렬), ↙ = 아래 줄 왼쪽, ↘ = 아래 줄 오른쪽. 위·아래 줄의 y는 ↑·↓ 표시와 같다. 지금은 ㄹ의 ㄼ(왼쪽 위)·ㄽ(오른쪽 위)·ㄾ(왼쪽 아래)과 0.24의 ㅗ ㅙ(오른쪽 아래)·ㅜ ㅞ(왼쪽 아래)다(FR-TAP-02g ⑧, 그리는 코드 그대로). 36dp 키에서 위 줄에 ㄼ · ㄺ · ㄽ 셋이 놓인다(각 약 8dp, 실기 확인 DV-43).
 - 글자 크기는 키 라벨의 40 %(`HINT_SCALE`), 변에서 2dp(`HINT_PAD_DP`) — 36dp 키(라벨 약 19dp)에서 ←·→ 기호(약 8dp)가 가운데 라벨과 겹치지 않는다. 0.12까지는 `up` 오른쪽 위, `left` 왼쪽 아래, `right` 오른쪽 아래. 0.12까지는 글자 키의 `up`(대문자·쌍자음)을 표시하지 않았다. 0.13~0.22는 모서리 자리를 쓰지 않았다.
 - 시험: TA-20·TA-21·TA-22·TA-25(내용), GJ-02·GV-03(그리는 자리, 0.23·0.24).
+- **한글 표시의 색(0.27, FSS#157, SRS FR-TAP-01c ⑤, OD-8):** `TapKeyResolver.isHangulHint(key, way) = key.kind == QWERTY_LETTER && way in key.dirJamo` — 그 표시가 쿼티 글자 키의 자모 배정에서 왔는지를 데이터로 본다(키 이름 갈래 없음. 두벌식 ㄹ의 ㄼ 등은 두벌식 키라 거짓). 참이면 `HANGUL_HINT_COLOR`, 아니면 `HINT_COLOR`. 크기·자리는 다른 표시와 같다(4절 `HintFit`만 예외). 시험 QH-06, CV-15.
 - 글자 크기는 키 글자의 40%(D-15, 레이아웃 세부).
 
 ### 3.5 숫자류 입력창
 
-- 숫자류 입력창은 `TapLayouts.QWERTY`(6줄, 숫자 줄 포함)를 그대로 쓴다. 숫자는 숫자 줄로 넣는다(FR-CMN-04, FR-TAP-11). 모드 키도 그대로 있다(FR-CMN-04b).
+- 숫자류 입력창은 `TapLayouts.QWERTY`(6줄, 숫자 줄 포함)를 그대로 쓴다. 숫자는 숫자 줄로 넣는다(FR-CMN-04, FR-TAP-11). 모드 키도 그대로 있다(FR-CMN-04b). 0.27(FSS#157): 이 `QWERTY`는 **한글이 없는 쿼티**다 — 숫자류 입력창에서는 모드 키로 쿼티를 다시 골라도 ↖·↗ 한글이 없고 4방향이다(SRS FR-TAP-01c ③, OD-5. 고르는 곳은 LLD-08 3.3 `QwertyHangul`).
 - 0.1의 숫자 자판 데이터(`NUMPAD_*`, `TapKeyKind.NUMPAD`)는 없앴다(SRS FR-CMN-04a 삭제·TBD-14 폐기, 오너 결정 2026-10-27 이슈 #3).
+
+### 3.6 영문 쿼티 키의 두벌식 한글 — 쿼티 배치 둘 (0.27, FSS#157, SRS FR-TAP-01c, HLD 5A)
+
+```kotlin
+object TapLayouts {
+    val QWERTY: TapLayout            // 한글이 없는 쿼티 = 0.26의 쿼티 그대로(이름 "QWERTY")
+    val DUBEOLSIK: TapLayout
+    val QWERTY_HANGUL: TapLayout     // 한글이 있는 쿼티(이름 "QWERTY_HANGUL") = withHangul(QWERTY, DUBEOLSIK)
+    fun qwerty(hangul: Boolean): TapLayout = if (hangul) QWERTY_HANGUL else QWERTY
+    fun shown(layout: TapLayout, chordOn: Boolean): TapLayout =
+        if (chordOn && (layout === DUBEOLSIK || layout === QWERTY_HANGUL)) QWERTY else layout
+}
+```
+
+- **데이터 모양(HLD 5A가 LLD에 맡김): 배치 둘.** `QWERTY_HANGUL`은 `QWERTY`의 키 목록을 그대로 복사하고 `kind == QWERTY_LETTER`인 26키에만 `dirJamo`를 붙인다: `↖ = DUBEOLSIK에서 같은 id 키의 jamo`, 그 키에 `shiftJamo`가 있으면 `↗ = shiftJamo`(q w e r t o p 일곱 키 — ㅃ ㅉ ㄸ ㄲ ㅆ ㅒ ㅖ). 표를 손으로 적지 않는다(SRS FR-TAP-01c ① "정본은 규칙"). 겹받침 표 `COMPOUND_JAMO`·겹모음 표 `COMPOUND_VOWEL`은 쓰지 않는다 — 쿼티의 한글은 ↖·↗ 둘뿐이다. `jamo`·`shiftJamo` 필드는 쿼티 키에 두지 않는다(그대로 null): 쿼티 키의 탭·↑·←·→·↓·문지르기는 2.2의 쿼티 길(`qwerty()`)이고 `dirJamo`를 보지 않는다.
+- 두 배치는 키 순서·id·자리·크기·기호 배정·`rows`가 같고 다른 것은 글자 키의 `dirJamo`뿐이다(QH-02: `QWERTY_HANGUL.keys[i].copy(dirJamo = {}) == QWERTY.keys[i]`). 그래서 `shown`이 키 i의 자리에 다른 배치의 키 i를 그려도 된다(TL-13과 같은 근거).
+- **판정(OD-1):** `TapKeyDef.eightWay`(3.1)가 데이터로 참이 되어 `TapTouchLogic`이 `TapGestureClassifier(…, eightWay = true)`를 쓴다(2.1, 코드 그대로). ↑ 대문자·i·o·p·l의 ←·→·↓ 기호도 각도 구간으로 정해진다(SRS FR-TAP-01c ②, HLD R28 — 설계가 받아들인 변화). `QWERTY`는 대각선 배정이 없어 4방향 변 통과 그대로다.
+- **결과:** 2.2 1번(대각선 나감·나갔다 돌아옴·문지르기 → `diagonal(key, d)`)이 `dirJamo[d]`의 자모를 낸다. ↙·↘와 ↗가 빈 19키는 탭 결과(소문자, 진동 없음). 자모 결과(`TapOutput.jamo`)의 길은 LLD-08 6.1 — 조합기가 있으면 조합.
+- **쓰는 곳(HLD 13장 `TapLayouts.QWERTY` 사용처 넷):** `KeyboardService` 자판 선택 → `QwertyHangul.layout(mode, field)`(LLD-08 3.3: 숫자류 아님이면 `QWERTY_HANGUL`), `ChordKeys` → `QWERTY` 그대로(2.4), `PracticeActivity` → `TapLayouts.qwerty(QwertyHangul.IN_PRACTICE)` = `QWERTY_HANGUL`(LLD-07 2.3, OD-6), `GraffitiPadGeometry`(모드 키 자리·글자만 읽음) → `QWERTY` 그대로(한글과 무관).
+- **켜진 동안의 그림(OD-4):** `shown`이 `QWERTY_HANGUL`도 `QWERTY`로 바꾸므로 Ctrl·Alt가 켜진 동안 한글 표시가 사라진다(쿼티 모드에서도). 누름 판정과 `TapGeometry`는 설정된 `QWERTY_HANGUL` 그대로다. 접근성 이름은 두 배치가 같아(글자 키 = 영문 글자) 바뀌지 않는다(OD-9).
+- 시험: QH-01~QH-08, CV-15~CV-17, PR-37(연습 자판), QS-01(서비스).
 
 ## 4. TapKeyboardView (app)
 
@@ -398,6 +425,8 @@ internal object ReleaseKeyCompound { fun of(pressed: TapKeyDef, released: TapKey
   `WordLabelFit.size(base, widestAtBase, innerWidth)`는 순수 함수다: 들어가면(`widestAtBase ≤ innerWidth`) `base`, 아니면 `base × max(innerWidth, 0) / widestAtBase`(`widestAtBase ≤ 0`이면 `base`). 글자 폭은 반올림되어 크기에 정확히 비례하지 않으므로 줄인 뒤 다시 재어 들어갈 때까지 줄인다(보통 한두 번). 그래서 가장 긴 낱말이 키 한 칸 32dp(안쪽 폭 24dp)에서도 들어가고, 키가 넓으면(태블릿) 다른 키와 같은 크기다. Robolectric 실제 글꼴 측정(시험 CV-04): 줄 높이 48dp(글자 19.2)에서 키 36dp → 약 17.3, 약 32.7dp → 약 15.3, 32dp → 약 14.9. ⇥·방향키·⌫와 글자·숫자·기호 키의 글자는 그대로 `labelPaint`다.
 - **켜진 동안 두벌식을 쿼티로 그림(0.25, FSS#117, SRS FR-TAP-15 ⑥):** stroke-core에 순수 함수 `TapLayouts.shown(layout: TapLayout, chordOn: Boolean): TapLayout` = `chordOn && layout === DUBEOLSIK`이면 `QWERTY`, 아니면 `layout`. `onDraw`는 `shown(geometry.layout, sink.chord.isNotEmpty())`의 키 i로 글자·모서리 표시(3.4 `edgeHints`)를 그리고, 바탕·자리는 `geometry`의 키 i(설정된 배치)로 정한다. 두 배치는 키 순서·id·줄·x·폭·줄 수·기능키가 같다(TL-13) — 그래서 자리·크기가 그대로고, Esc·Ctrl·Alt·Del 낱말 크기(`fitWordLabels`)도 그대로다. `shownKeyAt(i)` = 보이는 배치의 키 i(접근성 이름용). `keyAt(i)`·누름 판정·`onTapResult`의 키는 설정된 배치 그대로라 보내는 키(2.4 `ChordKeys.ofTap`은 id로 쿼티 키를 찾는다)·조합·모드가 바뀌지 않는다. 하나만 끄면 집합이 비지 않아 쿼티 그대로다. 디스패처는 싣는 순간 집합을 한 번에 비우므로 그 사이에 두벌식이 그려지지 않는다. 쿼티 배치와 조합 키를 다루지 않는 싱크(연습)는 바뀌지 않는다.
 - 근거: SRS FR-TAP-03c·15·17 ④, HLD 5A "그리기". 시험: CV-01~CV-14(LLD-11 7.5), TL-13.
+
+- **한글 표시와 겹침(0.27, FSS#157, SRS FR-TAP-01c ⑤, D-90·D-91):** `drawHint`는 표시마다 `TapKeyResolver.isHangulHint(k, way)`로 색을 고른다 — 참이면 `HANGUL_HINT_COLOR = 0xFF8EC5FF`(키 바탕 #3C3C3C 위 약 6.1 : 1, 눌린 바탕 #5A5A5A 위 약 3.8 : 1), 아니면 `HINT_COLOR = 0xFFB0B0B0`. `k`는 그리는 키(`shown`의 키)라 Ctrl·Alt가 켜진 동안은 한글 표시도 파란 표시도 없다. **겹치지 않게:** 키마다 위 변(↖ · ↑ · ↗)과 아래 변(↙ · ↓ · ↘)의 표시 폭을 기본 크기(라벨 × 0.4)로 재어 순수 함수 `HintFit.scale(inner, left, center, right, gap)`(inner = 키 폭 − 2 × 2dp, gap = 2dp)의 작은 쪽을 그 키의 모든 표시 크기에 곱한다. 가운데가 있으면 필요 폭 = 2 × max(left, right) + center + 2 × gap(가운데 정렬 표시와 양 끝 표시 사이마다 gap), 모서리 둘뿐이면 left + right + gap, 표시가 하나 이하면 1. 들어가면 1(기본 줄 높이 48dp·360dp 창에서는 모든 키 1 — 지금과 같은 크기), 안 들어가면 (inner − gaps) ÷ 필요 폭(0~1). 다른 키의 표시 크기는 바뀌지 않는다. 두벌식 ㄹ(ㄼ · ㄺ · ㄽ, ㄾ · ㄿ)에도 같은 규칙이다. 시험 CV-15~CV-17.
 
 ## 5. MultiPointerQueue (app)
 

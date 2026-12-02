@@ -1,7 +1,8 @@
 # LLD-11 시험 설계
 
 - 대응 HLD 절: 11장(시험 설계)
-- 버전 **0.70** (2026-11-24)
+- 버전 **0.71** (2026-12-02)
+- 0.71(FSS#157, SRS 0.98 FR-TAP-01c·6장 T·D "쿼티 키의 두벌식 한글", HLD 0.91 11장, TBD-44 OD-1~10 오너 확정 2026-12-02, LLD-05A 0.27·LLD-08 0.36·LLD-12 0.2·LLD-07 0.42): **영문 쿼티 키의 두벌식 한글 ↖·↗** — 새 5.11 QH-01~QH-08(`QwertyHangulTest`, stroke-core JVM), 새 7.13 QI-01~QI-12(`QwertyHangulInputTest`, JVM), QS-01~QS-03(`KeyboardServiceQwertyHangulTest`, Robolectric), CV-15~CV-17(`TapKeyboardChordViewTest`), PR-39(`PracticeFlowTest`), PR-37에 연습 자판 = `QWERTY_HANGUL` 단언 하나, 8절 DV-46(실기 미확인). **HLD 11장 "새 기대로 바꿀 기존 시험":** 배치 이름 `TapLayouts.QWERTY`를 **한글이 없는 쿼티**로 남겼으므로(LLD-05A 3.6) 쿼티 배치에 8방향 키·`dirJamo`가 없다는 단언(TL-09·TL-10·TL-13·CV-14)과 쿼티 키 4방향 판정·결과 단언(TK-01~TK-24, TA-20 등 `TapLayouts.QWERTY`로 찾는 시험)은 **한글이 없는 쿼티에 대한 것으로 그대로 두고**, 한글이 있는 쿼티의 새 기대는 QH-01~QH-08이 따로 본다(바꾼 기존 기대값 없음)
 - 0.70(FSS#73, SRS 0.97 3.9 FR-SUG-01~11·FR-SET-11·NFR-05·NFR-14·NFR-15·6장 T 단어 후보, HLD 0.90 5B·11장, LLD-12 0.1): **영문 단어 후보 1단계** — 새 7.12: WD-01~WD-13(`WordDictionaryTest`, JVM — WD-10~WD-13은 실제 자료), CR-01~CR-05(`CaseRuleTest`), ES-01~ES-36(`EnglishWordSourceTest`), MOD-05(core-suggest 모듈 경계), FI-13~FI-20(`FieldInfoTest`), OL-01~OL-15(`OwnEditLedgerTest`), PW-01~PW-08(`ComposingEditsTest`), CP-07~CP-10(`AndroidEditorPortReadTest`, Robolectric), SB-01~SB-12(`SuggestionBarViewTest`), BR-01~BR-16(`KeyboardSuggestBarTest`), SS-16, SE-01(`SettingsSuggestTest`), PR-38, SU-01~SU-16(`SuggestionControllerTest`, JVM), SX-01~SX-09(`InputDispatcherSuggestTest`), SV-01~SV-08(`KeyboardServiceSuggestTest`, Robolectric), DT-01~DT-09(`tools/en-dict` 파이썬 시험). 8절 DV-45(실기 미확인), 9절 표. 기존 기대값은 바뀌지 않는다
 - 0.69(FSS#140, SRS 0.96 FR-SET-10, HLD 0.89 7.3, LLD-07 0.40 7.1): 설정 화면 "버전" — 새 7.11 BI-01~BI-04(`BuildInfoTest`, JVM: 릴리스·개발·git 없음·빈 값, 지금 빌드의 `BuildConfig`), BI-05(`SettingsVersionItemTest`, Robolectric + Compose UI: 맨 아래·읽기 전용·이름 한 번).
 - 0.68(FSS#141, SRS 0.95 FR-TAP-02d·02g ①, HLD 0.88 5A·11장, LLD-05A 0.26): **두벌식 짝 모음 긋기 빼기** — **새 기대로 바꾼 기존 시험(회귀가 아니라 FSS#141의 바뀐 배정):** TA-22(짝 모음이 없음 — ㅗ ↑ · ㅓ ← · ㅏ → · ㅜ ↓ = 탭 출력·진동 없음(나감·돌아옴·문지르기), ㅓ·ㅏ의 `dirJamo` 빔·4방향·여덟 방향 = 탭, 어느 키에도 ㅛ ㅕ ㅑ ㅠ 없음, 힌트), TA-25(h ↑ · n ↓ = 기본 모음, 힌트), TL-09(`dirJamo` 값 = 겹받침 11 + 겹모음 7), TL-12(세로 뒤집기 = 키 모음 자신의 획 방향 ㅗ ↑ · ㅜ ↓, `PAIR_VOWEL`을 읽지 않음 — 결과 `COMPOUND_VOWEL` 그대로), CM-13·CM-15(보내는 키 그대로, 주석·이름만), PV-01(ㅜ ↓ 스페이스 위 = ㅜ, ㅗ ↑ = ㅗ, ㅓ ← = ㅓ, ㅏ → = ㅏ), GV-01(h 90°·61° = ㅗ, n 270°·241° = ㅜ, 8방향 키 f·h·n 그대로), GV-02(h → y = ㅗ), GV-03(h 안에 ㅛ 없음, n 안에 ㅠ 없음, ㅞ는 ㅙ와 같은 줄 높이), ID-41(긋기 결과 = 기본 모음을 친 입력열: 고 / 거 / 가 / 구 / 과 / 가거 / 굴 / 궈), DV-42를 짝 모음 빼기 실기 확인으로. TA-24(빈 방향 = 탭, 데이터에서 셈)는 기대 그대로 통과하고 옛 짝 모음 자리 넷도 함께 센다
@@ -435,6 +436,21 @@ JVM(`stroke-core`, `ChordKeysTest`). 기대값은 SRS 조합 키 대응표와 FR
 | GV-01 | 두벌식 h·n 가운데에서 40dp, 0°·45°·…·315° / h −29°·−31°·−59°·−61°·61°·59°, n 209°·211°·239°·241°·119° / m 270°·90°·180°, m (+20, +40)(아래 변을 먼저 지남) / 8방향 키 목록 | h: ㅘ · ㅗ(↗) · ㅗ(↑, 0.68) · ㅗ(↖) · ㅗ(←) · ㅗ(↙) · ㅚ · ㅙ, n: ㅜ(→) · ㅜ(↗) · ㅟ · ㅜ(↖) · ㅝ · ㅞ · ㅜ(↓, 0.68) · ㅜ(↘) — 동작은 `Exit(그 방향)` / ㅘ · ㅙ · ㅙ · ㅚ · ㅗ(↑) · ㅗ(↗), ㅝ · ㅞ · ㅞ · ㅜ(↓) · ㅟ(구간 경계 ±1°: 위아래좌우 60°, 대각선 30°) / ㅢ · ㅡ(↑) · ㅡ(←), ㅢ(↓, 4방향 — 먼저 지난 변) / f·h·n | SRS FR-TAP-02g ②③, FR-TAP-02e ②, FR-SWP-04 |
 | GV-02 | 두벌식, 키 가운데 → 다른 키 가운데에서 뗌: h → k(ㅏ), h → j(ㅓ), h → g(ㅎ, ←), h → y(ㅛ 키, ↑), n → b(ㅠ 키, ←), n → h(ㅗ, ↑) / m 가운데에서 (0, +48)(스페이스 위) | `h:ㅘ:Exit(RIGHT)` ×2, `h:ㅗ:Exit(LEFT)`, `h:ㅗ:Exit(UP)`(0.68; 0.67까지 ㅛ), `n:ㅝ:Exit(LEFT)`, `n:ㅟ:Exit(UP)` / `m:ㅢ:Exit(DOWN)` — 손 뗀 키 우선 없음, 처음 누른 키와 방향만 | SRS FR-TAP-02g ⑤, FR-TAP-02f ⑥, LLD-05A 4.1 |
 | GV-03 | 두벌식 자판을 그림 | h(x 180~216, 줄 3) 안에 ㅗ·ㅚ·ㅘ·ㅙ만, n(x 180~216, 줄 4) 안에 ㅜ·ㅟ·ㅝ·ㅞ만(0.68: ㅛ·ㅠ 없음, FSS#141), m 안에 ㅡ·ㅢ만. ㅙ = 오른쪽 정렬 · 오른쪽 − 2dp · ㅚ와 같은 줄, ㅞ = 왼쪽 정렬 · 왼쪽 + 2dp · ㅙ보다 한 줄(48dp) 아래의 같은 높이(0.67까지 ㅠ와 같은 줄). ㅚ·ㅟ 가운데 정렬, ㅘ 오른쪽·ㅝ 왼쪽 정렬 | SRS FR-TAP-02g ⑧, FR-TAP-03b |
+
+### 5.11 영문 쿼티 키의 두벌식 한글 — 배치·판정·결과·표시·조합 키 (0.71, FSS#157, LLD-05A 0.27 2.2·2.4·3.4·3.6)
+
+`QwertyHangulTest`(stroke-core, JVM). 기대값은 SRS FR-TAP-01c와 쿼티 한글 배정표, 두벌식 배치 데이터에서 다시 계산한 값이다.
+
+| ID | 입력 | 기대 | 근거 |
+|---|---|---|---|
+| QH-01 | `QWERTY_HANGUL`의 쿼티 글자 키 26개 / SRS 쿼티 한글 배정표 26칸 | 키마다 `dirJamo` = {↖: 같은 id 두벌식 키의 `jamo`, ↗: 그 키의 `shiftJamo`(있을 때)} — 두벌식 배치에서 다시 계산 / ↗는 q w e r t o p뿐 / 표와 같음 / ↖·↗ 밖의 방향 배정 없음(겹받침·겹모음 없음) | FR-TAP-01c ① |
+| QH-02 | `QWERTY`와 `QWERTY_HANGUL` | `QWERTY`는 모든 키 `dirJamo` 빔·4방향, 이름 "QWERTY" / 키 수·`rows` 같고 키 i마다 `QWERTY_HANGUL.keys[i].copy(dirJamo = {}) == QWERTY.keys[i]` / `qwerty(false) === QWERTY`, `qwerty(true) === QWERTY_HANGUL` | HLD 5A "쿼티 배치 둘", FR-TAP-01c ③ |
+| QH-03 | 두 배치의 `eightWay` | `QWERTY_HANGUL`: 8방향 키 = 쿼티 글자 키 26개뿐 / `QWERTY`: 없음 | FR-TAP-01c ②, 02c ② |
+| QH-04 | `QWERTY_HANGUL` r 키(36 × 48dp) 가운데에서 40dp, 90°·61°·119°·60°·120°·59°·45°·135°·121°·30°·150°·225°·270°·315° | ↑ ×5(경계 60°·120°는 ↑) · ↗ · ↗ · ↖ · ↖ · → · ← · ↙ · ↓ · ↘ | FR-TAP-01c ②, 02e ②③ |
+| QH-05 | r·c ↖ 나감·나갔다 돌아옴·문지르기 / r ↗ / p ↗ 나갔다 돌아옴 / y ↗ / r ↙·↘ / y ↗ 문지르기 / 26키 × (탭, 위아래좌우 × 나감·나갔다 돌아옴·문지르기) | ㄱ·ㅊ(자모) / ㄲ / ㅖ / `y`(진동 없음) / `r` / `y` / `QWERTY`의 같은 키와 같은 결과(r ↑ = `R`, i ← = `[`) | FR-TAP-01c ①②, 02c ④ |
+| QH-06 | `edgeHints` r·i / `isHangulHint` 모든 키 × 8방향 / `QWERTY` r ↖, 두벌식 f ↖, 쿼티 글자 종류에 ↙ 자모를 넣어 만든 키 | {↑ R, ↖ ㄱ, ↗ ㄲ}, {↑ I, ← [, → ], ↖ ㅑ} / 참 = 쿼티 글자 키의 ↖와 q w e r t o p의 ↗뿐 / 거짓, 거짓 / 참(키 이름이 아니라 데이터) | FR-TAP-01c ⑤, HLD 5A "표시" |
+| QH-07 | `shown(QWERTY_HANGUL, true/false)`, `shown(DUBEOLSIK, true)` | `QWERTY` / `QWERTY_HANGUL` / `QWERTY`, 켜진 동안 그리는 배치에 한글 표시 없음 | FR-TAP-01c ⑥, FR-TAP-15 ⑥ |
+| QH-08 | `ChordKeys.ofTap` c ↖, r ↗ / 26키 × 대각선 넷 × 나감·나갔다 돌아옴·문지르기 / r ↑, f ↖ | C·R(Shift 없음) / 모두 그 키 탭의 키, 예외 없음 / Shift + R, F(두벌식 ㄹ ↖와 같은 결과 그대로) | FR-TAP-16 ②, 02e ⑧ |
 
 ## 6. recognizer·그래피티
 
@@ -1444,6 +1460,33 @@ abcdefghijklmnopqrstuvwxyzabcdef 32 (32자)
 
 - 기존 시험은 고치지 않고 통과해야 한다(SRS 6장 T ⑨ — 가짜 포트 7곳·`PracticeEditor`, `KeyboardRootViewTest`·`KeyboardPlateViewTest`·`KeyboardFloatViewTest`·`KeyboardInsetsTest`의 `WINDOW_ROWS` 사용, `ComposingControllerTest` CC-01~CC-22의 판정).
 
+### 7.13 영문 쿼티 키의 두벌식 한글 — 입력 길·후보·연습·그리기 (0.71, FSS#157, LLD-08 0.36 3.3·6.1, LLD-12 0.2 8.4·13·14절, LLD-07 0.42 2.3, LLD-05A 0.27 4절)
+
+QI-01~QI-12는 `QwertyHangulInputTest`(JVM): 실제 `InputDispatcher`·`ComposingController`·`SuggestionController`, 확정 글과 조합 중 글을 따로 갖는 가짜 편집기(`InputConnection`처럼 확정이 조합 글을 바꿔 넣음), 후보는 LLD-11 7.12의 작은 사전(`MiniWords`). QS-01~QS-03은 `KeyboardServiceQwertyHangulTest`(Robolectric, 실제 서비스 — `KeyboardServiceSuggestTest`와 같은 구성에 조합 글을 갖는 입력 연결, 커서 알림에 조합 구간을 실음). CV-15~CV-17은 `TapKeyboardChordViewTest`(기록용 `Canvas`가 글마다 색도 기록), PR-39는 `PracticeFlowTest`.
+
+| ID | 입력 | 기대 | 근거 |
+|---|---|---|---|
+| QI-01 | `QwertyHangul.on`·`layout`·`composer` — 모드 셋 × 일반·숫자·전화·날짜시간·비밀번호 입력창 | 쿼티 + 일반 = 참·`QWERTY_HANGUL`·두벌식 정책 / 쿼티 + 숫자류 = 거짓·`QWERTY`·없음 / 두벌식·그래피티는 0.35와 같음 / 모든 경우 "`QWERTY_HANGUL`을 고름 ⇔ 쿼티에 조합기 있음" | FR-TAP-01c ③④, HLD 5A "조합기 수명" |
+| QI-02 | ↖ r k s / 스페이스, r k f r / h k / r h k / r ↗, k ↖, r ↗, t ↗ | 간 / 갉 / ㅘ / 과 / 까 → 깎 → 깎 확정·ㅆ 조합 중 | FR-TAP-01c ④, FR-HGL-01~05 |
+| QI-03 | 간 뒤 ⌫ ×4 / 갉 뒤 ⌫ | 가 → ㄱ → 빈 → 빈(지울 것 없음) / 갈 | FR-CMN-07, SRS 백스페이스 사례(쿼티 줄) |
+| QI-04 | 가 조합 중에 a 탭, a ↑, i ←, a ↑ 문지르기, r ↘, y ↗, 1, `/`, 스페이스, ↵, ⇥, 방향키 넷, Esc, Del, 모드 키 탭, 모드 키 ↑, Ctrl 켜고 c | 확정 글 = 가a, 가A, 가[, 가ᵃ, 가r, 가y, 가1, 가/, "가 ", 가, 가⇥(탭 문자), 가 ×6, 가, 가, 가 — 모두 조합 글 빔 | FR-TAP-01c ④ |
+| QI-05 | 가 조합 중 Ctrl·Alt 켜고 끄기만 / 새 디스패처에서 ↖ 자모 하나 | 가 조합 중 그대로, 확정 글 빔 / `typed` 거짓 → 참 | FR-TAP-15 ⑤, FR-CMN-03a |
+| QI-06 | 가 조합 중 Ctrl 켜고 c ↖, Alt 켜고 r ↗, 둘 다 켜고 q ↖ 문지르기 / Ctrl 켜고 26키 × 대각선 넷 | 편집기: finish, chord(C,[CTRL]), chord(R,[ALT]), chord(Q,[CTRL, ALT]) — 확정 글 가 / 키마다 그 글자 대문자 키 ×4, 예외 없음 | FR-TAP-16 ②③, OD-3 |
+| QI-07 | 숫자 입력창의 조합기, `QWERTY` 26키 대각선 결과, `QWERTY` r ↖ | 없음 / 그 키 글자 / commit(r) 하나(0.97과 같음) | FR-TAP-01c ③ |
+| QI-08 | 기록하는 공급자, r ↖ | 공급자 `onKey(Text(ㄱ))` → 편집기 compose(ㄱ) → `afterKey` 차례 | LLD-12 13절, HLD 5B.3 |
+| QI-09 | 작은 사전, 스페이스 the → 한(g k s ↖) → 글(r m f ↖) → the | the 뒤 they·there·then / 한·글 조합 중 빈 줄 / 다시 they·there·then, 그동안 편집기 읽기 없음 | FR-SUG-04 ①③⑥, FR-TAP-01c ⑨ |
+| QI-10 | 스페이스, 가(↖ r k), ⌫ ×2, the | 편집기 " ", 빈 줄 / 첫 글자에서 앞 글자를 한 번 읽음(`before(1)`), they·there·then | FR-SUG-04 ⑥ "앞 글자 모름" |
+| QI-11 | 스페이스 the, 0번 고름(" they "), r ↖, ⌫ | " they ㄱ"(자동 공백 남음) / " they "(자모만 지움, 고르기 되돌리기 아님) | FR-SUG-04 ⑥, FR-SUG-07 ⑤ |
+| QI-12 | `onStart(0, 0)`, ↖ r k s, a / ↖ r k, b / ↖ r k s, ↖ k(간 + ㅏ = 가·나) / 알림 (2, 2) | 장부: 1 / 1·1·1·2 각각 참 / 4 하나로 묶여도 참 / 5·5·5·6·6 각각 참 / 거짓 | LLD-12 8.4, FR-SUG-04 ② |
+| QS-01 | 서비스: 일반 입력창(쿼티) → ↖ 가 → 숫자 입력창 → 모드 키로 두벌식 갔다 쿼티 → 비밀번호 문자 입력창 → 일반 입력창 | `tapView.tapLayout` = `QWERTY_HANGUL`·조합기 두벌식 정책 / 숫자 입력창에 들어갈 때 가 확정 / `QWERTY`·조합기 없음(모드 키 뒤에도, 비밀번호에도) / 일반 입력창에서 둘 다 돌아옴 | FR-TAP-01c ③, FR-CMN-04·04b·06 |
+| QS-02 | 서비스, 후보 켬, 스페이스 the → ↖ g k s → the(알림마다 조합 구간을 실음) | they·there·then / " the한", 빈 줄 / " the한the", they·there·then, 그동안 커서 앞뒤 읽기 없음 | FR-SUG-04 ②⑥ |
+| QS-03 | 서비스, 후보 켬, 스페이스 → ↖ 가 → 사용자가 입력창 맨 앞을 누름(조합 구간 밖) → the | 조합 확정, 첫 글자 t를 넣기 **전에** 앞 글자를 읽음(후보 상태 초기화 — 수정 전에는 읽지 않아 실패함을 확인) | LLD-12 14절, FR-SUG-09 ② |
+| CV-15 | `QWERTY_HANGUL` 뷰(360dp, 줄 48dp)를 그림 | r의 ㄱ(왼쪽)·R(가운데)·ㄲ(오른쪽)이 위 변 한 줄, ㄱ·ㄲ = 0xFF8EC5FF, R·`[` = 0xFFB0B0B0, 한글 표시 크기 = 다른 표시 = 라벨 × 0.4, 파란 표시 33개(↖ 26 + ↗ 7), r 이름 "r" | FR-TAP-01c ⑤⑧ |
+| CV-16 | `QWERTY_HANGUL` 뷰에서 Ctrl 켬·끔 / 두벌식 뷰에서 Ctrl 켬 | 켜진 동안 그린 글 = `QWERTY` 뷰와 같음(한글 없음), 이름도 같음, 끄면 처음 그림 / 같은 `QWERTY` 그림 | FR-TAP-01c ⑥, FR-TAP-15 ⑥ |
+| CV-17 | `HintFit.scale` 값 여섯 / 300dp 창·줄 120dp로 그림 | 1, 1(꼭 맞음), 0.5, 1(표시 하나), 0.5(모서리 둘), 0 / ㅃ 크기 ≤ 라벨 × 0.4 | FR-TAP-01c ⑤, LLD-05A 4절 |
+| PR-39 | 연습 "대문자" 주제 첫 항목(A), 연습 자판에 r ↖ → k ↖ → ⌫ → ⌫ → a ↑ | 조합기 두벌식 정책 / ㄱ 조합 중 = ✗ / 가 / ㄱ, ✗ 그대로 / 빈 → ✗ 사라짐 / ✓ | FR-TAP-01c ⑦, FR-TUT-12 |
+| PR-37(덧붙임) | 연습 화면의 탭 자판 | 키 r = `QWERTY_HANGUL`의 r | FR-TAP-01c ⑦, OD-6 |
+
 ## 8. 실기기 시험 (D)
 
 | ID | 항목 | 확인 방법 | 근거 |
@@ -1486,6 +1529,7 @@ abcdefghijklmnopqrstuvwxyzabcdef 32 (32자)
 | DV-43 | 두벌식 겹받침 방향 규칙·ㄹ 8방향·손 뗀 키(0.64, FSS#109, SRS 6장 D·TBD-38 — **실기 미확인**) | 휴대폰·태블릿, 세로·가로, 두벌식: ① ㄹ ↖ ㄼ · ↑ ㄺ · ↗ ㄽ · ← ㄻ · → ㅀ · ↙ ㄾ · ↓ ㄿ, ㄱ → ㄳ, ㄴ ↑ ㄵ · → ㄶ, ㅂ → ㅄ이 받침 없는 글자 뒤에서 한 번에 들어가는지(닭, 짧, 곬, 삶, 싫, 핥, 읊, 몫, 앉, 않, 값) ② 대각선 폭 30°가 좁아 ㄼ·ㄽ·ㄾ이 위아래좌우로, 또는 그 반대로 잘못 들어가는 일이 잦은지(R20 ①, TBD-38), 키를 누른 자리(위·아래 끝)에 따라 같은 손짓이 달라지는지(R20 ②) ③ ㄹ 키 모서리의 ㄼ·ㄽ·ㄾ과 위 변 ㄺ이 겹치지 않고 읽히는지, ↘ 모서리가 비어 있는지 ④ 빈 방향(ㄹ ↘, ㄱ·ㄴ·ㅂ·ㅅ ↓, ㅌ·ㅍ ↑)으로 그으면 진동 없이 탭과 같은지 ⑤ 손 뗀 키: ㄹ → ㅂ·ㅌ 키 위에서 떼면 ㄼ·ㄾ, 짝이 아닌 키·여유 칸에서 떼면 방향대로, 키 가장자리 탭이 이웃 키에서 떼져도 탭인지 ⑥ 가장자리 키(ㅂ q)의 →, ㄹ의 ↖가 왼쪽 여유 칸 쪽에서도 되는지 | 결과에 따라 TBD-38(폭·경계)을 다시 정한다(설계팀) |
 | DV-44 | 두벌식 겹모음 한 번 긋기(0.65, FSS#110, SRS 6장 D·TBD-39 — **실기 미확인**) | 휴대폰·태블릿, 세로·가로, 두벌식: ① ㅗ → ㅘ · ↓ ㅚ · ↘ ㅙ, ㅜ ← ㅝ · ↑ ㅟ · ↙ ㅞ, ㅡ ↓ ㅢ가 초성 뒤에서 한 번에 들어가는지(과 괴 괘 궈 귀 궤 의, 받침 뒤 도깨비불 가과) ② ㅗ·ㅜ가 8방향이 되어 ㅚ·ㅟ(↓·↑ 60°)가 전보다 덜 들어가지 않는지(0.67까지 ㅛ·ㅠ도), ㅙ·ㅞ(대각선 30°)와 ㅘ·ㅚ·ㅝ가 서로 잘못 들어가는 일이 잦은지(R21 ①) ③ ⌫ 한 단계씩(과 → 고, 괘 → 고 → ㄱ, 궤 → 구 → ㄱ — 0.66부터 키로 친 것과 같음)이 불편하지 않은지 ④ ㅗ 키의 오른쪽 아래 모서리 ㅙ·ㅜ 키의 왼쪽 아래 모서리 ㅞ와 변 가운데 ㅘ·ㅚ·ㅝ·ㅟ·ㅢ가 겹치지 않고 읽히는지 ⑤ ㅗ에서 →로 그어 ㅓ·ㅏ 위에서 떼도 ㅘ, ㅜ·ㅡ ↓가 스페이스 위로 넘어가도 ㅜ·ㅢ인지(0.68) ⑥ 빈 방향(ㅗ ↑·←·↖·↗·↙, ㅜ ↓·→·↖·↗·↘, ㅡ ↑·←·→ — ㅗ ↑ · ㅜ ↓는 0.68부터)이 진동 없이 탭과 같은지 ⑦ Ctrl을 켜고 ㅗ → = H, ㅜ ↑ = Shift + N인지 | 결과에 따라 TBD-39(⌫ 단계 수 등)·TBD-38(폭·경계)을 다시 정한다(설계팀) |
 | DV-45 | 영문 단어 후보(0.70, FSS#73, SRS 6장 D 단어 후보 ①~⑧, HLD R22~R24·R27 — **실기 미확인**) | 휴대폰·태블릿, 세로·가로, 설정 켬: ① 웹 입력창·메신저·터미널류에서 커서 앞뒤 읽기가 늦거나 null일 때 후보가 꺼지고 입력은 그대로인지 ② 고르기·자동 공백 지우기·되돌리기가 메모·메신저·이메일·웹 입력창에서 바르게 쓰이는지(지우기 + 넣기 한 묶음) ③ 빠르게 칠 때·⌫를 누르고 있을 때 후보가 사라지거나 어긋나지 않는지(커서 장부, 앱이 알림을 묶을 때), 방향키 → 단어 입력 → 입력창 다른 곳 터치 뒤 낡은 후보가 남는지(LLD-12 8.4 기다림 — 터치가 초기화되어야 함) ④ 켰을 때 한 줄 높아짐·앱 화면 밀림, 모드·입력창을 바꿔도 높이 그대로, 띄운 자판·줄인 자판·가로 화면 ⑤ 칸 폭(360dp 꽉 채움 약 109dp)에서 긴 단어 읽힘, 편집 줄과 잘못 누름 ⑥ 사전 읽기 시간·힙(서비스 시작 → 첫 후보), 첫 단어부터 후보 ⑦ 화면 읽기(칸 이름·고르기) ⑧ 자기 완성 목록을 보이는 입력창(검색창)에서 겹쳐 거슬리는지 ⑨ `getSelectedText`가 선택 없음에 null을 주는지 | SRS 6장 D, FR-SUG-01~11, NFR-14, LLD-12 8.2·8.4 |
+| DV-46 | 영문 쿼티 키의 두벌식 한글(0.71, FSS#157, SRS 6장 D "쿼티 키의 두벌식 한글" ①~⑥, HLD R28 — **실기 미확인**) | 휴대폰·태블릿, 세로·가로, 영문 쿼티: ① 키 가장자리에서 위로 그어 대문자 — 한글이 잘못 들어가는 빈도 ② i·o·p·l의 ←·→·↓ 기호 ③ ↖·↗ 한글, 끝 키 q·a·z ↖·p ↗ ④ 옅은 파란색의 읽힘(누른 키 포함), 줄 높이 40·48·64dp에서 윗변 세 표시가 겹치지 않음·줄어든 크기 ⑤ 한글·영문 섞어 칠 때 확정 시점 ⑥ 후보 켜고 섞어 칠 때 빈 줄·새 단어 / 숫자·비밀번호 입력창에 한글 없음 / Ctrl·Alt 켜진 동안 한글 표시 없음 | 대문자·기호 오입력이 잦지 않고 ③~⑥이 SRS대로. 잦으면 TBD-38·HLD R28 대안을 PM에게 |
 
 ## 9. 안드로이드 클래스 대상 단위 시험 (G1)
 
@@ -1504,6 +1548,7 @@ abcdefghijklmnopqrstuvwxyzabcdef 32 (32자)
 | `RepeatTimer`(가짜 `Handler`) | RT-05 |
 | `TapKeyboardView`·`TapKeyAccessHelper` 조합 키(기록용 `Canvas`, 실제 글꼴 측정, 0.59) | CV-01~CV-04, CV-06~CV-09 |
 | 켜진 동안 두벌식을 쿼티로 그림(FSS#117, 0.67) | TL-13, CV-10~CV-14 |
+| 쿼티 키의 두벌식 한글(FSS#157, 0.71): `TapKeyboardView` 한글 표시 색·겹침(기록용 `Canvas`), `KeyboardService` 조합기·배치 고르기와 후보, 연습 화면 | CV-15~CV-17, QS-01~QS-03, PR-37 |
 | `AndroidEditorPort`(`KeyEvent`, 가짜 입력 연결, 0.59) | CP-01~CP-06 |
 | `KeyboardService` 조합 키 끄기(0.59) | CL-01~CL-05 |
 | `TapKeyboardView` 겹모음 표시(기록용 `Canvas`, 0.65, FSS#110) | GV-03 |
