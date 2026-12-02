@@ -392,7 +392,7 @@ class TapKeyboardView(
 
         /**
          * The Hangul jamo on the QWERTY keys (owner "옅은 파란색", FSS#157, SRS FR-TAP-01c ⑤, OD-8): about 6.1 : 1 on
-         * [KEY_COLOR] and 3.8 : 1 on [PRESSED_COLOR]. Owner check pending (TBD-44): changed here only.
+         * [KEY_COLOR] and 3.8 : 1 on [PRESSED_COLOR]. Owner-confirmed 2026-12-02 (TBD-44); changed here only.
          */
         const val HANGUL_HINT_COLOR = 0xFF8EC5FF.toInt()
 

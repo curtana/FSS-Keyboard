@@ -206,6 +206,8 @@ class KeyboardServiceQwertyHangulTest {
         assertEquals("", composing)
         calls.clear()
         type("the")   // the state was dropped: the first letter reads its neighbours again
-        assertTrue(calls.any { it.startsWith("getTextBeforeCursor") })
+        // The first letter, before it is committed (later letters may read for the fake editor's own reasons).
+        val read = calls.indexOfFirst { it.startsWith("getTextBeforeCursor") }
+        assertTrue(calls.toString(), read in 0 until calls.indexOfFirst { it.startsWith("commitText") })
     }
 }

@@ -8,7 +8,7 @@ import kbd.stroke.layout.TapLayouts
 /**
  * Hangul on the English QWERTY keys (owner, FSS#157, SRS FR-TAP-01c, LLD-08 §3.3). One decision gives both the QWERTY
  * layout shown and the composer: the Hangul QWERTY and a Dubeolsik-policy composer always go together (HLD 5A
- * "조합기 수명"). The owner's choices still open (SRS TBD-44) that are switches are here, in one place. Android-free.
+ * "조합기 수명"). The owner's choices of SRS TBD-44 (confirmed 2026-12-02) that are switches are here, in one place.
  */
 object QwertyHangul {
 
