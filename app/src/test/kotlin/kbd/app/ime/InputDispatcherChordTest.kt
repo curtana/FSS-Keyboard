@@ -453,7 +453,7 @@ class InputDispatcherChordTest {
         }
     }
     @Test
-    fun `CD-20 a release over the pair key gives the compound final, but with Ctrl on the direction's key (FSS 109, FR-TAP-02f ⑤)`() {
+    fun `CD-20 a release over another key is the direction's result, with Ctrl off and on (FSS 109, release-key rule gone in FSS 160)`() {
         val guard = EngineGuard(ErrorLog(tmp.newFile("err20.log")), d)
         val noRepeat = object : kbd.app.view.TapKeyRepeat {
             override fun start(pointerId: Int, key: FunctionKey) = Unit
@@ -475,12 +475,12 @@ class InputDispatcherChordTest {
             logic.move(0, (1..8).map { kbd.stroke.geom.StrokePoint(a.x + (b.x - a.x) * it / 8, a.y + (b.y - a.y) * it / 8, 100L + it) })
             logic.up(0, b.copy(t = 120))
         }
-        // Ctrl off: ㄹ (f) released over ㅂ (q) is ㄼ, though the stroke goes ← (ㄻ by direction).
+        // Ctrl off: ㄹ (f) released over ㅂ (q) goes ←, an empty way: ㄹ, the final of 갈 (ㄼ until FSS#160, FR-TAP-02f).
         dubeolsik()
         type("ㄱㅏ")
         strokeTo("f", "q")
-        assertEquals("갋", cc.composingShown)
-        // Ctrl on: the same stroke sends the direction's key, QWERTY f ← = F (no release-key rule).
+        assertEquals("갈", cc.composingShown)
+        // Ctrl on: the same stroke sends the direction's key, QWERTY f ← = F.
         port.calls.clear()
         logic.down(0, centre("ctrl"))
         logic.up(0, centre("ctrl").copy(t = 10))

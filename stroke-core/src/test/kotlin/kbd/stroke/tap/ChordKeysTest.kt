@@ -159,9 +159,9 @@ class ChordKeysTest {
         fun dub(jamo: Char) = d.single { it.jamo == jamo }.id
         assertEquals(plain(ChordKey.Q), ChordKeys.ofTap(dub('ㅂ'), tap))
         assertEquals(shift(ChordKey.Q), ChordKeys.ofTap(dub('ㅂ'), exit(UP)))             // ㅃ
-        assertEquals(plain(ChordKey.Q), ChordKeys.ofTap(dub('ㅂ'), exit(RIGHT)))          // ㅄ: QWERTY q → has nothing
-        assertEquals(plain(ChordKey.F), ChordKeys.ofTap(dub('ㄹ'), exit(LEFT)))           // ㄻ: QWERTY f ← has nothing
-        assertEquals(shift(ChordKey.F), ChordKeys.ofTap(dub('ㄹ'), exit(UP)))             // ㄺ (FSS#109; ㅀ until then)
+        assertEquals(plain(ChordKey.Q), ChordKeys.ofTap(dub('ㅂ'), exit(RIGHT)))          // ㅄ until FSS#160: QWERTY q → has nothing
+        assertEquals(plain(ChordKey.F), ChordKeys.ofTap(dub('ㄹ'), exit(LEFT)))           // ㄻ until FSS#160: QWERTY f ← has nothing
+        assertEquals(shift(ChordKey.F), ChordKeys.ofTap(dub('ㄹ'), exit(UP)))             // ㄺ until FSS#160
         assertEquals(shift(ChordKey.M), ChordKeys.ofTap("m", exit(UP)))                   // ㅡ ↑ types ㅡ, still Shift + M
         assertEquals(shift(ChordKey.A), ChordKeys.ofTap(dub('ㅁ'), exit(UP)))             // ㅁ ↑ types ㅁ, still Shift + A
         assertEquals(plain(ChordKey.SEMICOLON), ChordKeys.ofTap(dub('ㅣ'), exit(LEFT)))
@@ -189,9 +189,9 @@ class ChordKeysTest {
         for (dg in Diag.entries) {
             for (g in listOf(exit(dg), back(dg), rub(dg))) assertEquals("$g", plain(ChordKey.F), ChordKeys.ofTap(f, g))
         }
-        assertEquals(shift(ChordKey.F), ChordKeys.ofTap(f, exit(UP)))     // ㄺ
+        assertEquals(shift(ChordKey.F), ChordKeys.ofTap(f, exit(UP)))     // ㄺ until FSS#160
         assertEquals(shift(ChordKey.F), ChordKeys.ofTap(f, back(UP)))
-        for (d in listOf(LEFT, RIGHT, DOWN)) assertEquals("$d", plain(ChordKey.F), ChordKeys.ofTap(f, exit(d)))   // ㄻ ㅀ ㄿ
+        for (d in listOf(LEFT, RIGHT, DOWN)) assertEquals("$d", plain(ChordKey.F), ChordKeys.ofTap(f, exit(d)))   // ㄻ ㅀ ㄿ until FSS#160
         assertEquals(plain(ChordKey.F), ChordKeys.ofTap(f, rub(UP)))       // the superscript place: the tap's key (FR-TAP-16 ②)
         assertEquals(plain(ChordKey.F), ChordKeys.ofTap(f, rub(DOWN)))
         // Every key of the layout has a chord key for every one of the eight directions.

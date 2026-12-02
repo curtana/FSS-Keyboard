@@ -237,10 +237,10 @@ class TapLayoutsTest {
     }
 
     @Test
-    fun `TL-09 no Dubeolsik letter key has two assignments in one direction, QWERTY letters have no direction jamo (FSS#104, FSS#141)`() {
-        // Shift jamo (↑ only), direction jamo (compound finals, compound vowels) and assigned symbols: at most one per
-        // key and direction, so the resolver's order never changes a result (HLD 5A).
-        val letters = TapLayouts.DUBEOLSIK.keys.filter { it.kind == TapKeyKind.DUBEOLSIK_LETTER }
+    fun `TL-09 no Dubeolsik letter key has two assignments in one direction, QWERTY letters have no direction jamo (FSS#104, FSS#141, FSS#160)`() {
+        // Shift jamo (↑ only), direction jamo (compound vowels), assigned symbols and (FSS#160) English letters: at most
+        // one per key and direction, so the resolver's order never changes a result (HLD 5A).
+        val letters = TapLayouts.DUBEOLSIK_LATIN.keys.filter { it.kind == TapKeyKind.DUBEOLSIK_LETTER }
         assertEquals(26, letters.size)
         for (k in letters) {
             for (d in kbd.stroke.geom.WAYS) {   // all eight directions since FSS#109
@@ -251,19 +251,25 @@ class TapLayoutsTest {
                     kbd.stroke.geom.Dir.DOWN -> k.assign?.down
                     is kbd.stroke.geom.Diag -> null
                 }
-                val placed = listOfNotNull(if (d == kbd.stroke.geom.Dir.UP) k.shiftJamo else null, k.dirJamo[d], symbol)
+                val placed = listOfNotNull(if (d == kbd.stroke.geom.Dir.UP) k.shiftJamo else null, k.dirJamo[d], symbol, k.dirText[d])
                 assertTrue("${k.id} $d $placed", placed.size <= 1)
             }
         }
-        // 11 compound finals and 7 compound vowels (FSS#110), each once; no paired vowels (FSS#141 took out ㅛ ㅕ ㅑ ㅠ).
-        assertEquals("ㄳㄵㄶㄺㄻㄼㄽㄾㄿㅀㅄㅘㅙㅚㅝㅞㅟㅢ".toList().sorted(), letters.flatMap { it.dirJamo.values }.sorted())
+        // 7 compound vowels (FSS#110), each once; no paired vowels (FSS#141 took out ㅛ ㅕ ㅑ ㅠ), no compound finals
+        // (FSS#160 took out the 11 of issue #242). The same in the layout without English.
+        assertEquals("ㅘㅙㅚㅝㅞㅟㅢ".toList().sorted(), letters.flatMap { it.dirJamo.values }.sorted())
+        assertEquals("ㅘㅙㅚㅝㅞㅟㅢ".toList().sorted(), TapLayouts.DUBEOLSIK.keys.flatMap { it.dirJamo.values }.sorted())
         assertTrue(TapLayouts.QWERTY.keys.all { it.dirJamo.isEmpty() })
     }
     @Test
-    fun `TL-10 the 8-way keys come from the data - the keys with a diagonal assignment, now Dubeolsik f h n (FSS 109, 110)`() {
-        assertEquals(listOf("f", "h", "n"), TapLayouts.DUBEOLSIK.keys.filter { it.eightWay }.map { it.id })   // ㄹ ㅗ ㅜ
+    fun `TL-10 the 8-way keys come from the data - the keys with a diagonal assignment, Dubeolsik h n without English (FSS 109, 110, 160)`() {
+        // FSS#160: ㄹ lost its diagonal compound finals, so the Dubeolsik without English has ㅗ ㅜ only (was f h n).
+        assertEquals(listOf("h", "n"), TapLayouts.DUBEOLSIK.keys.filter { it.eightWay }.map { it.id })   // ㅗ ㅜ
         assertTrue(TapLayouts.QWERTY.keys.none { it.eightWay })
-        for (k in TapLayouts.DUBEOLSIK.keys) assertEquals(k.id, k.dirJamo.keys.any { it is kbd.stroke.geom.Diag }, k.eightWay)
+        for (l in listOf(TapLayouts.DUBEOLSIK, TapLayouts.DUBEOLSIK_LATIN)) for (k in l.keys) {
+            val diag = (k.dirJamo.keys + k.dirText.keys).any { it is kbd.stroke.geom.Diag }
+            assertEquals(k.id, diag, k.eightWay)
+        }
         // A key gets eight directions by its data alone: the same key with one diagonal added is an 8-way key.
         val a = TapLayouts.DUBEOLSIK.key("k")
         assertEquals(false, a.eightWay)
@@ -272,29 +278,33 @@ class TapLayoutsTest {
     }
 
     @Test
-    fun `TL-11 the compound-final table is the direction rule computed from the layout coordinates (FSS 109, SRS FR-TAP-02c ①)`() {
-        // The two consonants of each compound final (Unicode, not the assignment): the rule decides where it goes.
-        val parts = mapOf(
-            'ㄳ' to "ㄱㅅ", 'ㄵ' to "ㄴㅈ", 'ㄶ' to "ㄴㅎ", 'ㄺ' to "ㄹㄱ", 'ㄻ' to "ㄹㅁ", 'ㄼ' to "ㄹㅂ",
-            'ㄽ' to "ㄹㅅ", 'ㄾ' to "ㄹㅌ", 'ㄿ' to "ㄹㅍ", 'ㅀ' to "ㄹㅎ", 'ㅄ' to "ㅂㅅ",
-        )
-        val byJamo = TapLayouts.DUBEOLSIK.keys.filter { it.kind == TapKeyKind.DUBEOLSIK_LETTER }.associateBy { it.jamo!! }
-        fun col(k: TapKeyDef) = (k.x / 36f).toInt()
-        val computed = HashMap<Char, MutableMap<kbd.stroke.geom.Way, Char>>()
-        for ((cf, two) in parts) {
-            val first = byJamo.getValue(two[0])
-            val second = byJamo.getValue(two[1])
-            val way = kbd.stroke.geom.wayOfSigns(Integer.signum(col(second) - col(first)), Integer.signum(second.row - first.row))
-            computed.getOrPut(two[0]) { LinkedHashMap() }[checkNotNull(way) { "$cf" }] = cf
+    fun `TL-11 no compound final anywhere - the compound-final table of issue 242 went in FSS 160 (SRS FR-TAP-02c)`() {
+        // 0.98 put the 11 compound finals on the first consonant's key by a direction rule; SRS 0.99 took them all out.
+        val compoundFinals = "ㄳㄵㄶㄺㄻㄼㄽㄾㄿㅀㅄ".toSet()
+        for (l in listOf(TapLayouts.DUBEOLSIK, TapLayouts.DUBEOLSIK_LATIN, TapLayouts.QWERTY, TapLayouts.QWERTY_HANGUL)) {
+            for (k in l.keys.filter { it.kind != TapKeyKind.FUNCTION }) {
+                for (w in kbd.stroke.geom.WAYS) {
+                    for (g in listOf(kbd.stroke.tap.TapGesture.Exit(w), kbd.stroke.tap.TapGesture.ExitReturn(w), kbd.stroke.tap.TapGesture.Rub(w))) {
+                        val out = kbd.stroke.tap.TapKeyResolver.resolve(k, g)
+                        assertTrue("${l.name} ${k.id} $g $out", out.jamo !in compoundFinals)
+                    }
+                }
+            }
         }
-        assertEquals(TapLayouts.COMPOUND_JAMO, computed)
-        // On the keys: each compound final once, on its first consonant's key, nowhere else.
-        for ((cf, two) in parts) {
-            val at = TapLayouts.DUBEOLSIK.keys.flatMap { k -> k.dirJamo.filterValues { it == cf }.keys.map { k.jamo to it } }
-            assertEquals("$cf", listOf(two[0] to computed.getValue(two[0]).entries.single { it.value == cf }.key), at)
+        // The directions that had one (ㄱ →, ㄴ ↑ →, ㅂ →, ㄹ ↑ ← → ↓ ↙) are empty: the tap's consonant (FR-TAP-02c ④).
+        val d = TapLayouts.DUBEOLSIK_LATIN
+        val up = kbd.stroke.geom.Dir.UP
+        val down = kbd.stroke.geom.Dir.DOWN
+        val left = kbd.stroke.geom.Dir.LEFT
+        val right = kbd.stroke.geom.Dir.RIGHT
+        val empty = listOf("r" to right, "s" to up, "s" to right, "q" to right, "f" to up, "f" to left,
+            "f" to right, "f" to down, "f" to kbd.stroke.geom.Diag.DOWN_LEFT)
+        for ((id, w) in empty) {
+            val k = d.key(id)
+            val out = kbd.stroke.tap.TapKeyResolver.resolve(k, kbd.stroke.tap.TapGesture.Exit(w))
+            val expect = if (w == up) k.shiftJamo ?: k.jamo else k.jamo
+            assertEquals("$id $w", kbd.stroke.tap.TapOutput(null, expect, errorVibe = false), out)
         }
-        // No two compound finals of one key share a direction (the rule could give that; this layout does not).
-        assertEquals(11, computed.values.sumOf { it.size })
     }
 
     @Test
@@ -349,5 +359,9 @@ class TapLayoutsTest {
         assertSame(TapLayouts.DUBEOLSIK, TapLayouts.shown(TapLayouts.DUBEOLSIK, chordOn = false))
         assertSame(TapLayouts.QWERTY, TapLayouts.shown(TapLayouts.QWERTY, chordOn = true))
         assertSame(TapLayouts.QWERTY, TapLayouts.shown(TapLayouts.QWERTY, chordOn = false))
+        // FSS#160: the Dubeolsik with English lines up too, and is drawn as QWERTY while Ctrl or Alt is on.
+        assertEquals(d.map { it.id }, TapLayouts.DUBEOLSIK_LATIN.keys.map { it.id })
+        assertSame(TapLayouts.QWERTY, TapLayouts.shown(TapLayouts.DUBEOLSIK_LATIN, chordOn = true))
+        assertSame(TapLayouts.DUBEOLSIK_LATIN, TapLayouts.shown(TapLayouts.DUBEOLSIK_LATIN, chordOn = false))
     }
 }

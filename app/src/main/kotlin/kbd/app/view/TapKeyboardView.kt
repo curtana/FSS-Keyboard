@@ -239,7 +239,8 @@ class TapKeyboardView(
         val h = kbd.stroke.tap.TapKeyResolver.edgeHints(k)
         val pad = HINT_PAD_DP * density
         // The top and bottom edges hold up to three hints each (↖ jamo · ↑ capital · ↗ jamo on the Hangul QWERTY, FSS#157;
-        // ㄼ · ㄺ · ㄽ on ㄹ): smaller for this key when they would overlap at a large row height (FR-TAP-01c ⑤).
+        // ↖ small · ↑ shift jamo · ↗ capital on the English Dubeolsik, FSS#160): smaller for this key when they would
+        // overlap at a large row height (FR-TAP-01c ⑤, FR-TAP-02h ⑤).
         val base = hintPaint.textSize
         fun w(way: Way) = h[way]?.let { hintPaint.measureText(it) } ?: 0f
         val inner = keyRect.width() - 2 * pad
@@ -265,10 +266,13 @@ class TapKeyboardView(
         hintPaint.textSize = base
     }
 
-    /** A QWERTY key's Hangul jamo in its own colour, chosen by the data (FSS#157, OD-8); every other hint grey. */
+    /**
+     * A hint from the other script's assignment — a QWERTY key's Hangul jamo (FSS#157, OD-8), a Dubeolsik key's English
+     * letter (FSS#160) — in its own colour, chosen by the data; every other hint grey.
+     */
     private fun drawHint(canvas: Canvas, k: TapKeyDef, way: Way, s: String, x: Float, y: Float, align: Paint.Align) {
         hintPaint.textAlign = align
-        hintPaint.color = if (kbd.stroke.tap.TapKeyResolver.isHangulHint(k, way)) HANGUL_HINT_COLOR else HINT_COLOR
+        hintPaint.color = if (kbd.stroke.tap.TapKeyResolver.isOtherScriptHint(k, way)) SCRIPT_HINT_COLOR else HINT_COLOR
         canvas.drawText(s, x, y, hintPaint)
     }
 
@@ -391,10 +395,11 @@ class TapKeyboardView(
         const val HINT_COLOR = 0xFFB0B0B0.toInt()
 
         /**
-         * The Hangul jamo on the QWERTY keys (owner "옅은 파란색", FSS#157, SRS FR-TAP-01c ⑤, OD-8): about 6.1 : 1 on
-         * [KEY_COLOR] and 3.8 : 1 on [PRESSED_COLOR]. Owner-confirmed 2026-12-02 (TBD-44); changed here only.
+         * The other script's letters on a letter key (owner "옅은 파란색"): the Hangul jamo on the QWERTY keys (FSS#157, SRS
+         * FR-TAP-01c ⑤, OD-8) and the English letters on the Dubeolsik keys (FSS#160, FR-TAP-02h ⑤). About 6.1 : 1 on
+         * [KEY_COLOR] and 3.8 : 1 on [PRESSED_COLOR]. Owner-confirmed 2026-12-02 (TBD-44, TBD-45); changed here only.
          */
-        const val HANGUL_HINT_COLOR = 0xFF8EC5FF.toInt()
+        const val SCRIPT_HINT_COLOR = 0xFF8EC5FF.toInt()
 
         /** Platform repeat timing (D-16); before API 28 the same values were not public. */
         fun repeatSchedule(): RepeatSchedule =

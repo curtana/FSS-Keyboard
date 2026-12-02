@@ -405,31 +405,32 @@ class HangulComposerTest {
     }
 
     @Test
-    fun `HC-60 a compound final typed at once equals its two consonants after a CV syllable (issue 242)`() {
-        val pairs = mapOf('ㄳ' to "ㄱㅅ", 'ㄵ' to "ㄴㅈ", 'ㄶ' to "ㄴㅎ", 'ㄺ' to "ㄹㄱ", 'ㄻ' to "ㄹㅁ", 'ㄼ' to "ㄹㅂ",
-            'ㄽ' to "ㄹㅅ", 'ㄾ' to "ㄹㅌ", 'ㄿ' to "ㄹㅍ", 'ㅀ' to "ㄹㅎ", 'ㅄ' to "ㅂㅅ")
-        assertEquals(11, pairs.size)
-        for ((c, two) in pairs) {
-            assertEquals("$c", typed("ㄱㅏ$two"), typed("ㄱㅏ$c"))                     // 갃 … 값
-            assertEquals("$c + ㅏ", typed("ㄱㅏ${two}ㅏ"), typed("ㄱㅏ${c}ㅏ"))        // dokkaebibul: 갈가 …
-        }
-        assertEquals("갉", typed("ㄱㅏㄺ"))
-        assertEquals("갈가", typed("ㄱㅏㄺㅏ"))
+    fun `HC-60 every compound final is typed as its two consonants - 11 words, dokkaebibul, backspace (FSS 160, FR-HGL-02)`() {
+        // SRS 0.99 FR-HGL-02: with the compound-final strokes gone (FR-TAP-02c, 02f) the consonants are typed one by one.
+        val words = mapOf(
+            "ㄴㅓㄱㅅ" to "넋", "ㅇㅏㄴㅈ" to "앉", "ㅇㅏㄴㅎ" to "않", "ㄷㅏㄹㄱ" to "닭", "ㅅㅏㄹㅁ" to "삶", "ㅂㅏㄹㅂ" to "밟",
+            "ㄱㅗㄹㅅ" to "곬", "ㅎㅏㄹㅌ" to "핥", "ㅇㅡㄹㅍ" to "읊", "ㅇㅣㄹㅎ" to "잃", "ㄱㅏㅂㅅ" to "값",
+        )
+        assertEquals(11, words.size)
+        for ((keys, word) in words) assertEquals(keys, word, typed(keys))
+        assertEquals("달가", typed("ㄷㅏㄹㄱㅏ"))                                      // dokkaebibul takes the second
         val c = composer()
-        c.type(ev("ㄱㅏㄺ"))
-        assertEquals("갈", c.bs().composing)                                              // ⌫ takes the second consonant, as two taps
+        c.type(ev("ㄷㅏㄹㄱ"))
+        assertEquals("달", c.bs().composing)                                              // ⌫ takes the second consonant
+        assertEquals("다", c.bs().composing)
+        assertTrue(reports.isEmpty())
     }
 
     @Test
-    fun `HC-61 a compound final where it cannot be a final stands alone and a vowel splits it (issue 242)`() {
-        assertEquals("ㄺ", typed("ㄺ"))                     // nothing composing
-        assertEquals("ㄹ가", typed("ㄺㅏ"))                 // ㄺ + ㅏ: the second consonant takes the vowel
-        assertEquals("각ㄺ", typed("ㄱㅏㄱㄺ"))             // a final already: commit, ㄺ alone
-        assertEquals("ㄱㄳ", typed("ㄱㄳ"))                 // an initial alone: commit, ㄳ alone
-        assertEquals("ㄺㄱ", typed("ㄺㄱ"))                 // a consonant after it commits it
-        val c = composer()
-        c.type(ev("ㄺ"))
-        assertEquals("", c.bs().composing)                  // ⌫ takes the lone compound away
+    fun `HC-61 a compound final as one jamo has no input any more - reported and ignored, never composed (FSS 160, FR-HGL-02a deleted)`() {
+        // Issue #242 composed Consonant(ㄺ) as two consonants (갉) or a lone ㄺ; SRS 0.99 deleted FR-HGL-02a and the
+        // composer branch went with it (LLD-04 §7.2). Should one come, the composing syllable stays as it was.
+        assertEquals("가", typed("ㄱㅏㄺ"))
+        assertEquals(1, reports.size)
+        assertEquals("", typed("ㄺ"))
+        assertEquals("갈", typed("ㄱㅏㄹㄺ"))
+        assertEquals(3, reports.size)
+        assertTrue(reports.all { "compound final" in it })
     }
 
     // --- A compound vowel typed at once (FSS#110, SRS FR-HGL-04f, LLD-04 §7.4) ----------------------------
@@ -468,7 +469,6 @@ class HangulComposerTest {
         assertEquals("ㅙ", typed("ㅙ"))
         assertEquals("가과", typed("ㄱㅏㄱㅘ"))         // dokkaebibul
         assertEquals("갈과", typed("ㄱㅏㄹㄱㅘ"))       // after a compound final
-        assertEquals("ㄹ과", typed("ㄺㅘ"))             // after a lone compound final
         assertEquals("고ㅘ", typed("ㄱㅗㅘ"))           // (ㅗ, ㅘ) is not in the table: 고 is committed
         assertEquals("ㅗㅘ", typed("ㅗㅘ"))
         assertEquals("곽", typed("ㄱㅘㄱ"))             // a final after it
@@ -501,7 +501,6 @@ class HangulComposerTest {
         assertEquals(listOf("ㅜ", ""), at("ㅞ").backs(2))
         assertEquals(listOf("가고", "가ㄱ"), at("ㄱㅏㄱㅘ").backs(2))        // dokkaebibul: from the moved ㄱ on
         assertEquals(listOf("갈고"), at("ㄱㅏㄹㄱㅘ").backs(1))
-        assertEquals(listOf("ㄹ고", "ㄹㄱ"), at("ㄺㅘ").backs(2))
         assertEquals(listOf("고ㅗ", "고"), at("ㄱㅗㅘ").backs(2))           // after a committed syllable
         assertEquals(listOf("과", "고"), at("ㄱㅘㄱ").backs(2))              // 곽: the final first
         val c = at("ㄱㅙ").second

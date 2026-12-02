@@ -3,13 +3,17 @@ package kbd.stroke.layout
 import kbd.stroke.geom.Diag
 import kbd.stroke.geom.Dir
 import kbd.stroke.geom.Way
+import kbd.stroke.tap.TapGesture
+import kbd.stroke.tap.TapKeyResolver
 
 /**
  * QWERTY and Dubeolsik tap layouts: six rows filling the window, 360 dp of keys per row, no
  * blanks, ↵ two rows high (LLD-05A §3.2, SRS 3.3, FSS#105). The layouts share key positions, key ids and symbol
  * assignments (the ㅣ key is the l key, §3.3). QWERTY comes twice (FSS#157, LLD-05A §3.6): [QWERTY_HANGUL] with the
  * Dubeolsik jamo on ↖ and ↗ for the QWERTY mode of ordinary fields and the practice, and [QWERTY] without them for
- * numeric-like fields (§3.5), the chord keys and the drawing while Ctrl or Alt is on.
+ * numeric-like fields (§3.5), the chord keys and the drawing while Ctrl or Alt is on. Dubeolsik comes twice the same
+ * way (FSS#160, LLD-05A §3.7): [DUBEOLSIK_LATIN] with the English letters on ↖ and ↗ for ordinary fields, and
+ * [DUBEOLSIK] without them for numeric-like fields.
  */
 object TapLayouts {
 
@@ -21,49 +25,20 @@ object TapLayouts {
     private val SHIFT_JAMO = mapOf('ㅂ' to 'ㅃ', 'ㅈ' to 'ㅉ', 'ㄷ' to 'ㄸ', 'ㄱ' to 'ㄲ', 'ㅅ' to 'ㅆ', 'ㅐ' to 'ㅒ', 'ㅔ' to 'ㅖ')
 
     /**
-     * Compound finals on the Dubeolsik consonant keys (owner, issue #242): all 11 in one stroke each, on the key of the
-     * first consonant only. QWERTY has none. The direction is one rule (owner, FSS#109, SRS FR-TAP-02c ①): (sign of
-     * the second consonant key's column − the first's, sign of its row − the first's), column = x ÷ 36, row = row
-     * number; this table is its result, and TL-11 computes the rule from these coordinates again. ㄹ points to seven
-     * keys around it, so it has diagonals and is judged in eight directions (SRS FR-TAP-02e). A direction without a
-     * jamo types the plain jamo, like the tap (FR-TAP-02c ④: ㄹ ↘, ㄱ ↓, ㅂ ↓ …). FSS#97 and FSS#107 had other
-     * directions, and ㅅ ㅌ ㅍ keys of their own for ㄽ ㄾ ㄿ.
-     */
-    internal val COMPOUND_JAMO: Map<Char, Map<Way, Char>> = mapOf(
-        'ㄱ' to mapOf(Dir.RIGHT to 'ㄳ'),                                      // ㅅ (t) is right of ㄱ (r)
-        'ㄴ' to mapOf(Dir.UP to 'ㄵ', Dir.RIGHT to 'ㄶ'),                      // ㅈ (w) above, ㅎ (g) right
-        'ㄹ' to mapOf(
-            Diag.UP_LEFT to 'ㄼ', Dir.UP to 'ㄺ', Diag.UP_RIGHT to 'ㄽ',       // ㅂ (q), ㄱ (r), ㅅ (t)
-            Dir.LEFT to 'ㄻ', Dir.RIGHT to 'ㅀ',                                // ㅁ (a), ㅎ (g)
-            Diag.DOWN_LEFT to 'ㄾ', Dir.DOWN to 'ㄿ',                           // ㅌ (x), ㅍ (v); ↘ has none
-        ),
-        'ㅂ' to mapOf(Dir.RIGHT to 'ㅄ'),                                      // ㅅ (t) is right of ㅂ (q)
-    )
-
-    /**
      * Compound vowels on the Dubeolsik ㅗ ㅜ ㅡ keys (owner, FSS#110, SRS FR-TAP-02g). The direction is one rule, not the
      * key positions of the compound finals: a vowel goes the way its added strokes go — ㅏ → (1, 0), ㅓ ← (−1, 0), ㅣ ↓
      * (0, 1), summed and taken by sign as the 3 × 3 direction, the vertical flipped where that is the way of the key
      * vowel's own short stroke (ㅗ ↑, ㅜ ↓: ㅜ + ㅣ = ↓ is ㅜ's own, so ㅟ is ↑). This table is its result, and TL-12
      * computes the rule again. ㅙ and ㅞ are diagonals, so ㅗ and ㅜ are judged in eight directions by this data alone
-     * (FR-TAP-02e); ㅡ stays 4-way. A direction without a jamo types the plain vowel, like the tap (ㅗ ↑, ㅜ ↓ and every
-     * way of ㅓ ㅏ since FSS#141, which took out the paired vowels of FSS#104). Kept apart from [COMPOUND_JAMO].
+     * (FR-TAP-02e) — the only 8-way keys of [DUBEOLSIK]. A direction without a jamo types the plain vowel, like the
+     * tap (ㅗ ↑, ㅜ ↓ and every way of ㅓ ㅏ since FSS#141, which took out the paired vowels of FSS#104). Since FSS#160
+     * this is the Dubeolsik keys' only direction jamo: the compound finals of issue #242 went (SRS FR-TAP-02c).
      */
     internal val COMPOUND_VOWEL: Map<Char, Map<Way, Char>> = mapOf(
         'ㅗ' to mapOf(Dir.RIGHT to 'ㅘ', Dir.DOWN to 'ㅚ', Diag.DOWN_RIGHT to 'ㅙ'),   // + ㅏ, + ㅣ, + ㅏ ㅣ
         'ㅜ' to mapOf(Dir.LEFT to 'ㅝ', Dir.UP to 'ㅟ', Diag.DOWN_LEFT to 'ㅞ'),      // + ㅓ, + ㅣ (↓ is ㅜ's own stroke), + ㅓ ㅣ
         'ㅡ' to mapOf(Dir.DOWN to 'ㅢ'),                                               // + ㅣ
     )
-
-    /**
-     * The direction jamo of [jamo]'s key: its compound finals and compound vowels, never two in one direction.
-     */
-    private fun dirJamo(jamo: Char): Map<Way, Char> {
-        val tables = listOf(COMPOUND_JAMO, COMPOUND_VOWEL).map { it[jamo].orEmpty() }
-        val ways = tables.flatMap { it.keys }
-        require(ways.size == ways.toSet().size) { "$jamo: two direction jamo in one direction" }
-        return tables.fold(emptyMap()) { all, t -> all + t }
-    }
 
     /** Letter key symbols by key position (LLD-05A §3.3); i and o carry brackets left/right (#198). */
     private class LetterSymbols(val left: String? = null, val right: String? = null, val down: String? = null)
@@ -83,6 +58,11 @@ object TapLayouts {
 
     /** QWERTY without Hangul: the layout of 0.97 as it was (numeric-like fields, [kbd.stroke.tap.ChordKeys], [shown]). */
     val QWERTY: TapLayout = build("QWERTY", dubeolsik = false)
+
+    /**
+     * Dubeolsik without English (FSS#160, SRS FR-TAP-02h ③): shift jamo, compound vowels and symbols only, so ㅗ and ㅜ
+     * are its only 8-way keys. For numeric-like fields; [QWERTY_HANGUL] takes its jamo from here.
+     */
     val DUBEOLSIK: TapLayout = build("DUBEOLSIK", dubeolsik = true)
 
     /**
@@ -111,14 +91,37 @@ object TapLayouts {
     }
 
     /**
+     * Dubeolsik with English (owner, FSS#160, SRS FR-TAP-02h ①): [DUBEOLSIK] with, on each of the 26 letter keys,
+     * ↖ = what the QWERTY key of the same id types on a tap (the small letter) and ↗ = what its ↑ types (the capital).
+     * Computed from [QWERTY] through the resolver, never written by hand (DL-01 checks it). The diagonals make the 26
+     * keys 8-way by the data alone ([TapKeyDef.eightWay]); everything else is [DUBEOLSIK]'s.
+     */
+    val DUBEOLSIK_LATIN: TapLayout = withLatin(DUBEOLSIK, QWERTY)
+
+    /** The Dubeolsik layout of a field: with English or without (FSS#160, the same decision as [qwerty] — LLD-08 §3.3). */
+    fun dubeolsik(latin: Boolean): TapLayout = if (latin) DUBEOLSIK_LATIN else DUBEOLSIK
+
+    private fun withLatin(dubeolsik: TapLayout, qwerty: TapLayout): TapLayout {
+        val byId = qwerty.keys.associateBy { it.id }
+        val keys = dubeolsik.keys.map { k ->
+            if (k.kind != TapKeyKind.DUBEOLSIK_LETTER) return@map k
+            val q = byId.getValue(k.id)
+            fun typed(g: TapGesture) = requireNotNull(TapKeyResolver.resolve(q, g).text) { q.id }
+            k.copy(dirText = mapOf(Diag.UP_LEFT to typed(TapGesture.Tap), Diag.UP_RIGHT to typed(TapGesture.Exit(Dir.UP))))
+        }
+        return TapLayout("DUBEOLSIK_LATIN", dubeolsik.rows, keys)
+    }
+
+    /**
      * The layout drawn for [layout] (SRS FR-TAP-15 ⑥, FSS#117): while Ctrl or Alt is on ([chordOn]) Dubeolsik is drawn
      * as QWERTY — labels, edge hints and screen reader names — since its keys then send the QWERTY key of their place
      * (FR-TAP-16 ③). Since FSS#157 (FR-TAP-01c ⑥, OD-4) [QWERTY_HANGUL] is drawn as [QWERTY] too: its diagonals then
-     * send the tap's key, so the Hangul hints go. Only the drawing: touch, keys sent and composing stay [layout]'s. The
-     * layouts share key order, ids and places (TL-13), so key i of the result is drawn where key i of [layout] is.
+     * send the tap's key, so the Hangul hints go; since FSS#160 (FR-TAP-02h ⑥) [DUBEOLSIK_LATIN] as well, its English
+     * hints going with it. Only the drawing: touch, keys sent and composing stay [layout]'s. The layouts share key
+     * order, ids and places (TL-13), so key i of the result is drawn where key i of [layout] is.
      */
     fun shown(layout: TapLayout, chordOn: Boolean): TapLayout =
-        if (chordOn && (layout === DUBEOLSIK || layout === QWERTY_HANGUL)) QWERTY else layout
+        if (chordOn && (layout === DUBEOLSIK || layout === DUBEOLSIK_LATIN || layout === QWERTY_HANGUL)) QWERTY else layout
 
     private fun build(name: String, dubeolsik: Boolean): TapLayout {
         val keys = mutableListOf<TapKeyDef>()
@@ -167,7 +170,7 @@ object TapLayouts {
                     TapKeyDef(
                         id.toString(), row, x, KEY_W, TapKeyKind.DUBEOLSIK_LETTER, jamo.toString(),
                         assign = symbols?.assign(jamo.toString()),
-                        jamo = jamo, shiftJamo = SHIFT_JAMO[jamo], dirJamo = dirJamo(jamo),
+                        jamo = jamo, shiftJamo = SHIFT_JAMO[jamo], dirJamo = COMPOUND_VOWEL[jamo].orEmpty(),
                     )
                 } else {
                     TapKeyDef(

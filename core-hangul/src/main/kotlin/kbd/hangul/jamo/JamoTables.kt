@@ -43,7 +43,7 @@ object JamoTables {
         (B to S) to Jamo.BS,
     )
 
-    /** Compound final → its two consonants (issue #242: one Dubeolsik stroke types a compound final). */
+    /** Compound final → its two consonants: the composer rejects a compound final sent as one jamo (FSS#160, LLD-04 §7.2). */
     val SPLIT_JONG: Map<Jamo, Pair<Jamo, Jamo>> = COMPOUND_JONG.entries.associate { (pair, c) -> c to pair }
 
     /**

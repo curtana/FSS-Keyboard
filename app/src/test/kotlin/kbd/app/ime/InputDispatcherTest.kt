@@ -87,7 +87,8 @@ class InputDispatcherTest {
 
     private fun key(layout: TapLayout, id: String): TapKeyDef = layout.keys.single { it.id == id }
 
-    private fun dubeolsikKey(j: Char): TapKeyDef = TapLayouts.DUBEOLSIK.keys.single { it.jamo == j }
+    /** The key of [j] in the Dubeolsik of an ordinary field: with English on ↖ ↗ (FSS#160). */
+    private fun dubeolsikKey(j: Char): TapKeyDef = TapLayouts.DUBEOLSIK_LATIN.keys.single { it.jamo == j }
 
     private fun dubeolsik() {
         d.composer = HangulComposer(ComposePolicy.DUBEOLSIK)
@@ -130,11 +131,13 @@ class InputDispatcherTest {
     }
 
     @Test
-    fun `ID-40 Dubeolsik compound final in one stroke - ㄹ up on 다 is 닭, ⌫ gives 달 as two taps would (issue 242, FSS 109)`() {
+    fun `ID-40 no compound final in one stroke - ㄹ up on 다 is 달, ㄱ then makes 닭, ⌫ gives 달 (issue 242, FSS 109, FSS 160)`() {
         dubeolsik()
         type("ㄷㅏ")
         val r = dubeolsikKey('ㄹ')
-        d.onTapOutput(r, TapKeyResolver.resolve(r, TapGesture.Exit(kbd.stroke.geom.Dir.UP)))   // ㄺ is ↑ since FSS#109 (← until then)
+        d.onTapOutput(r, TapKeyResolver.resolve(r, TapGesture.Exit(kbd.stroke.geom.Dir.UP)))   // ㄺ until FSS#160: now ㄹ
+        assertEquals("달", cc.composingShown)
+        type("ㄱ")
         assertEquals("닭", cc.composingShown)
         d.onFunctionDown(FunctionKey.BACKSPACE)
         assertEquals("달", cc.composingShown)
@@ -212,26 +215,41 @@ class InputDispatcherTest {
     }
 
     @Test
-    fun `ID-42 every compound final in one stroke composes as its two consonants typed - the eight ways of ㄹ (FSS 109)`() {
-        // SRS FR-TAP-02c ① table; 가 + the stroke, then ⌫ (one unit: the second consonant), as the two taps would.
+    fun `ID-42 no compound final in one stroke - the former ways type the plain consonant, compound finals come from two consonants (FSS 160)`() {
+        // SRS 0.99 FR-TAP-02c ①④: 가 + a stroke where a compound final was until FSS#160 is 가 + the consonant's tap.
         val cases = listOf(
-            "ㄱㅏㄹ↑" to "갉", "ㄱㅏㄹ↖" to "갋", "ㄱㅏㄹ↗" to "갌", "ㄱㅏㄹ←" to "갊", "ㄱㅏㄹ→" to "갏",
-            "ㄱㅏㄹ↙" to "갍", "ㄱㅏㄹ↓" to "갎", "ㄱㅏㄱ→" to "갃", "ㄱㅏㄴ↑" to "갅", "ㄱㅏㄴ→" to "갆", "ㄱㅏㅂ→" to "값",
-            "ㄱㅏㄹ↘" to "갈",       // nothing down-right: the tap
+            "ㄱㅏㄹ↑" to "갈", "ㄱㅏㄹ←" to "갈", "ㄱㅏㄹ→" to "갈", "ㄱㅏㄹ↙" to "갈", "ㄱㅏㄹ↓" to "갈", "ㄱㅏㄹ↘" to "갈",
+            "ㄱㅏㄱ→" to "각", "ㄱㅏㄴ↑" to "간", "ㄱㅏㄴ→" to "간", "ㄱㅏㅂ→" to "갑",
             "ㄱㅏㄱ↓" to "각", "ㄱㅏㅂ↓" to "갑", "ㄱㅏㅅ↓" to "갓", "ㄱㅏㅍ↑" to "갚",   // directions with nothing (FR-TAP-02c ④)
-            "ㄱㅏㄹ↖ㅏ" to "갈바",    // dokkaebibul: ㅂ of ㄼ goes on
-            "ㄱㅏㄹ↙⌫" to "갈", "ㄱㅏㅂ→⌫" to "갑",
+            // FR-HGL-02: two consonants make the compound final, dokkaebibul and ⌫ as ever.
+            "ㄷㅏㄹㄱ" to "닭", "ㄷㅏㄹㄱㅏ" to "달가", "ㄷㅏㄹㄱ⌫" to "달", "ㄱㅏㅂㅅ" to "값",
+            "ㄷㅏㄹ←ㄱ" to "닭",   // a stroke on an empty way is the tap: ㄹ, then ㄱ joins it
         )
-        val taps = mapOf(
-            "ㄹ↑" to "ㄹㄱ", "ㄹ↖" to "ㄹㅂ", "ㄹ↗" to "ㄹㅅ", "ㄹ←" to "ㄹㅁ", "ㄹ→" to "ㄹㅎ", "ㄹ↙" to "ㄹㅌ", "ㄹ↓" to "ㄹㅍ",
-            "ㄹ↘" to "ㄹ", "ㄱ→" to "ㄱㅅ", "ㄴ↑" to "ㄴㅈ", "ㄴ→" to "ㄴㅎ", "ㅂ→" to "ㅂㅅ",
-            "ㄱ↓" to "ㄱ", "ㅂ↓" to "ㅂ", "ㅅ↓" to "ㅅ", "ㅍ↑" to "ㅍ",
-        )
-        for ((keys, expected) in cases) {
-            assertEquals(keys, expected, shownAfter(keys))
-            val tapped = taps.entries.fold(keys) { s, (stroke, jamo) -> s.replace(stroke, jamo) }
-            assertEquals("$keys = $tapped", shownAfter(tapped), shownAfter(keys))
-        }
+        for ((keys, expected) in cases) assertEquals(keys, expected, shownAfter(keys))
+    }
+
+    @Test
+    fun `ID-44 a Dubeolsik key's English letter commits the syllable first, backspace takes the letter only, the next jamo starts anew (FSS 160, FR-TAP-02h ④)`() {
+        // ↖ small, ↗ capital of the same place (SRS FR-TAP-02h ①); text, not a jamo: finishAll then the letter (FR-TAP-11a).
+        assertEquals("가q", shownAfter("ㄱㅏㅂ↖"))
+        assertEquals("가Q", shownAfter("ㄱㅏㅂ↗"))
+        assertEquals("ㄱf", shownAfter("ㄱㄹ↖"))
+        assertEquals("갈F", shownAfter("ㄱㅏㄹㄹ↗"))
+        assertEquals("과m", shownAfter("ㄱㅗㅏㅡ↖"))
+        // The calls: the syllable is finished before the letter is committed; the composer is empty after it.
+        shownAfter("ㄱㅏㅂ↖")
+        assertEquals(listOf("finish", "commit(q)"), port.calls.filter { it == "finish" || it.startsWith("commit(") })
+        assertFalse(d.composer!!.isComposing())
+        // ⌫ after it deletes the letter only, never reopens 가 (FR-CMN-07 commit boundary).
+        assertEquals("가", shownAfter("ㄱㅏㅂ↖⌫"))
+        assertTrue(port.calls.contains("del"))
+        assertFalse(d.composer!!.isComposing())
+        // A jamo after the letter starts a new syllable.
+        assertEquals("가q나", shownAfter("ㄱㅏㅂ↖ㄴㅏ"))
+        // The other diagonals: ㅗ ↘ ㅙ and ㅜ ↙ ㅞ stay compound vowels; an empty ↙ ↘ is the tap.
+        assertEquals("괘", shownAfter("ㄱㅗ↘"))
+        assertEquals("궤", shownAfter("ㄱㅜ↙"))
+        assertEquals("갑", shownAfter("ㄱㅏㅂ↙"))
     }
 
     // ---- RT ----
@@ -599,7 +617,7 @@ class InputDispatcherTest {
         // SRS FR-TAP-02g table and FR-HGL-04f: the visible text is the keys typed one after the other.
         val same = listOf(
             "ㄱㅗ→" to "과", "ㄱㅗ↓" to "괴", "ㄱㅗ↘" to "괘", "ㄱㅜ←" to "궈", "ㄱㅜ↑" to "귀", "ㄱㅜ↙" to "궤", "ㅇㅡ↓" to "의",
-            "ㄱㅗ←" to "고", "ㄱㅗ↖" to "고", "ㄱㅜ→" to "구", "ㄱㅜ↘" to "구", "ㅇㅡ↑" to "으",   // empty ways: the tap
+            "ㄱㅗ←" to "고", "ㄱㅗ↙" to "고", "ㄱㅜ→" to "구", "ㄱㅜ↘" to "구", "ㅇㅡ↑" to "으",   // empty ways: the tap
             "ㄱㅏㄱㅗ→" to "가과", "ㄱㅗ→ㅣ" to "과ㅣ", "ㅗ→" to "ㅘ", "ㄱㅗ→⌫" to "고", "ㄱㅜ↑⌫" to "구", "ㅇㅡ↓⌫" to "으",
             // ㅙ ㅞ backspace as their keys (owner 2026-11-15 "괘는 지우면 고가 되어야해"): 괘 → 고 → ㄱ, 궤 → 구 → ㄱ.
             "ㄱㅗ↘⌫" to "고", "ㄱㅗ↘⌫⌫" to "ㄱ", "ㄱㅜ↙⌫" to "구", "ㄱㅜ↙⌫⌫" to "ㄱ",
