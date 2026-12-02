@@ -20,6 +20,7 @@ import kbd.stroke.geom.StrokePoint
 import kbd.stroke.layout.FunctionKey
 import kbd.stroke.geom.Diag
 import kbd.stroke.geom.Dir
+import kbd.stroke.geom.Way
 import kbd.stroke.layout.TapKeyDef
 import kbd.stroke.layout.TapKeyKind
 import kbd.stroke.layout.TapLayout
@@ -35,6 +36,24 @@ import kbd.stroke.threshold.Thresholds
 internal object WordLabelFit {
     fun size(base: Float, widestAtBase: Float, innerWidth: Float): Float =
         if (widestAtBase <= innerWidth || widestAtBase <= 0f) base else base * (innerWidth.coerceAtLeast(0f) / widestAtBase)
+}
+
+/**
+ * Scale of one key's hints so the three of an edge do not overlap (FSS#157, SRS FR-TAP-01c ⑤, LLD-05A §4): the corner
+ * hints [left] and [right] sit at the ends of [innerWidth], [center] in its middle, at least [gap] apart. Widths are
+ * measured at the base size and scale with it; the gap does not. 1 when they fit, else the largest scale that fits
+ * (0 at least). Absent hints are 0 wide. Pure.
+ */
+internal object HintFit {
+    fun scale(innerWidth: Float, left: Float, center: Float, right: Float, gap: Float): Float {
+        val (need, gaps) = when {
+            center > 0f && (left > 0f || right > 0f) -> 2 * maxOf(left, right) + center to 2 * gap
+            left > 0f && right > 0f -> left + right to gap
+            else -> return 1f
+        }
+        if (need + gaps <= innerWidth) return 1f
+        return ((innerWidth - gaps) / need).coerceIn(0f, 1f)
+    }
 }
 
 /**
@@ -219,23 +238,37 @@ class TapKeyboardView(
     private fun drawHints(canvas: Canvas, k: TapKeyDef) {
         val h = kbd.stroke.tap.TapKeyResolver.edgeHints(k)
         val pad = HINT_PAD_DP * density
+        // The top and bottom edges hold up to three hints each (↖ jamo · ↑ capital · ↗ jamo on the Hangul QWERTY, FSS#157;
+        // ㄼ · ㄺ · ㄽ on ㄹ): smaller for this key when they would overlap at a large row height (FR-TAP-01c ⑤).
+        val base = hintPaint.textSize
+        fun w(way: Way) = h[way]?.let { hintPaint.measureText(it) } ?: 0f
+        val inner = keyRect.width() - 2 * pad
+        val fit = minOf(
+            HintFit.scale(inner, w(Diag.UP_LEFT), w(Dir.UP), w(Diag.UP_RIGHT), pad),
+            HintFit.scale(inner, w(Diag.DOWN_LEFT), w(Dir.DOWN), w(Diag.DOWN_RIGHT), pad),
+        )
+        hintPaint.textSize = base * fit
         // Each direction's symbol in the middle of its edge (owner #208): ↑ top, ↓ bottom, ← left, → right; the
         // diagonals in the corners, only on keys that have them (FSS#109).
         val top = keyRect.top + pad - hintPaint.ascent()
         val bottom = keyRect.bottom - pad - hintPaint.descent()
         val mid = keyRect.centerY() - (hintPaint.ascent() + hintPaint.descent()) / 2
-        h[Dir.UP]?.let { drawHint(canvas, it, keyRect.centerX(), top, Paint.Align.CENTER) }
-        h[Dir.LEFT]?.let { drawHint(canvas, it, keyRect.left + pad, mid, Paint.Align.LEFT) }
-        h[Dir.DOWN]?.let { drawHint(canvas, it, keyRect.centerX(), bottom, Paint.Align.CENTER) }
-        h[Dir.RIGHT]?.let { drawHint(canvas, it, keyRect.right - pad, mid, Paint.Align.RIGHT) }
-        h[Diag.UP_LEFT]?.let { drawHint(canvas, it, keyRect.left + pad, top, Paint.Align.LEFT) }
-        h[Diag.UP_RIGHT]?.let { drawHint(canvas, it, keyRect.right - pad, top, Paint.Align.RIGHT) }
-        h[Diag.DOWN_LEFT]?.let { drawHint(canvas, it, keyRect.left + pad, bottom, Paint.Align.LEFT) }
-        h[Diag.DOWN_RIGHT]?.let { drawHint(canvas, it, keyRect.right - pad, bottom, Paint.Align.RIGHT) }
+        fun draw(way: Way, x: Float, y: Float, align: Paint.Align) = h[way]?.let { drawHint(canvas, k, way, it, x, y, align) }
+        draw(Dir.UP, keyRect.centerX(), top, Paint.Align.CENTER)
+        draw(Dir.LEFT, keyRect.left + pad, mid, Paint.Align.LEFT)
+        draw(Dir.DOWN, keyRect.centerX(), bottom, Paint.Align.CENTER)
+        draw(Dir.RIGHT, keyRect.right - pad, mid, Paint.Align.RIGHT)
+        draw(Diag.UP_LEFT, keyRect.left + pad, top, Paint.Align.LEFT)
+        draw(Diag.UP_RIGHT, keyRect.right - pad, top, Paint.Align.RIGHT)
+        draw(Diag.DOWN_LEFT, keyRect.left + pad, bottom, Paint.Align.LEFT)
+        draw(Diag.DOWN_RIGHT, keyRect.right - pad, bottom, Paint.Align.RIGHT)
+        hintPaint.textSize = base
     }
 
-    private fun drawHint(canvas: Canvas, s: String, x: Float, y: Float, align: Paint.Align) {
+    /** A QWERTY key's Hangul jamo in its own colour, chosen by the data (FSS#157, OD-8); every other hint grey. */
+    private fun drawHint(canvas: Canvas, k: TapKeyDef, way: Way, s: String, x: Float, y: Float, align: Paint.Align) {
         hintPaint.textAlign = align
+        hintPaint.color = if (kbd.stroke.tap.TapKeyResolver.isHangulHint(k, way)) HANGUL_HINT_COLOR else HINT_COLOR
         canvas.drawText(s, x, y, hintPaint)
     }
 
@@ -270,6 +303,9 @@ class TapKeyboardView(
     // For TapKeyAccessHelper: px coordinates, key indices into the geometry.
 
     internal val keyCount: Int get() = logic.geometry?.keys?.size ?: 0
+
+    /** The layout set (tests: which QWERTY the service chose, FSS#157). */
+    internal val tapLayout: TapLayout? get() = layout
 
     /** The side margin the key geometry was built with, dp; null before the first size (tests). */
     internal val geometrySideDp: Float? get() = logic.geometry?.sideDp
@@ -353,6 +389,12 @@ class TapKeyboardView(
         /** The edit row keys labelled with a word (FR-TAP-03c). */
         val WORD_KEYS = setOf(FunctionKey.ESC, FunctionKey.CTRL, FunctionKey.ALT, FunctionKey.DELETE)
         const val HINT_COLOR = 0xFFB0B0B0.toInt()
+
+        /**
+         * The Hangul jamo on the QWERTY keys (owner "옅은 파란색", FSS#157, SRS FR-TAP-01c ⑤, OD-8): about 6.1 : 1 on
+         * [KEY_COLOR] and 3.8 : 1 on [PRESSED_COLOR]. Owner-confirmed 2026-12-02 (TBD-44); changed here only.
+         */
+        const val HANGUL_HINT_COLOR = 0xFF8EC5FF.toInt()
 
         /** Platform repeat timing (D-16); before API 28 the same values were not public. */
         fun repeatSchedule(): RepeatSchedule =

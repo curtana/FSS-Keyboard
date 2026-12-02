@@ -1,0 +1,161 @@
+package kbd.stroke.tap
+
+import kbd.stroke.geom.Diag
+import kbd.stroke.geom.Dir
+import kbd.stroke.geom.KeyGeom
+import kbd.stroke.geom.RectDp
+import kbd.stroke.geom.StrokePoint
+import kbd.stroke.geom.WAYS
+import kbd.stroke.geom.Way
+import kbd.stroke.layout.TapKeyDef
+import kbd.stroke.layout.TapKeyKind
+import kbd.stroke.layout.TapLayout
+import kbd.stroke.layout.TapLayouts
+import kbd.stroke.threshold.ThresholdDefaults
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * LLD-11 §5.11 QH-01..QH-09: the Dubeolsik jamo on the QWERTY keys (FSS#157, SRS FR-TAP-01c, LLD-05A §3.6) — the two
+ * QWERTY layouts, the 8-way judgement from the data, the outputs, the hints and the chord keys.
+ */
+class QwertyHangulTest {
+
+    private val hangul = TapLayouts.QWERTY_HANGUL
+    private val plain = TapLayouts.QWERTY
+    private fun TapLayout.key(id: String) = keys.single { it.id == id }
+    private fun letters(l: TapLayout) = l.keys.filter { it.kind == TapKeyKind.QWERTY_LETTER }
+
+    private fun t(s: String) = TapOutput(s, null, errorVibe = false)
+    private fun j(c: Char) = TapOutput(null, c, errorVibe = false)
+    private fun r(id: String, g: TapGesture) = TapKeyResolver.resolve(hangul.key(id), g)
+
+    @Test
+    fun `QH-01 the Hangul QWERTY's up-left and up-right are the Dubeolsik tap and shift jamo of the same key, computed again`() {
+        val dubeolsik = TapLayouts.DUBEOLSIK.keys.associateBy { it.id }
+        assertEquals(26, letters(hangul).size)
+        for (k in letters(hangul)) {
+            val d = dubeolsik.getValue(k.id)
+            val expect = buildMap<Way, Char> {
+                put(Diag.UP_LEFT, d.jamo!!)
+                d.shiftJamo?.let { put(Diag.UP_RIGHT, it) }
+            }
+            assertEquals(k.id, expect, k.dirJamo)
+        }
+        // ↗ only on the seven keys with a shift jamo (SRS table): q w e r t o p.
+        assertEquals("qwertop", letters(hangul).filter { Diag.UP_RIGHT in it.dirJamo }.joinToString("") { it.id })
+        // The SRS table, row by row, as a check of the rule's result.
+        val table = "qㅂㅃ wㅈㅉ eㄷㄸ rㄱㄲ tㅅㅆ yㅛ uㅕ iㅑ oㅐㅒ pㅔㅖ aㅁ sㄴ dㅇ fㄹ gㅎ hㅗ jㅓ kㅏ lㅣ zㅋ xㅌ cㅊ vㅍ bㅠ nㅜ mㅡ"
+        for (e in table.split(" ")) {
+            val k = hangul.key(e[0].toString())
+            assertEquals(e, e[1], k.dirJamo[Diag.UP_LEFT])
+            assertEquals(e, e.getOrNull(2), k.dirJamo[Diag.UP_RIGHT])
+        }
+        // No compound finals or compound vowels on QWERTY (FR-TAP-01c ①): f ↑ is not ㄺ, h → is not ㅘ.
+        assertTrue(letters(hangul).all { k -> k.dirJamo.keys.all { it == Diag.UP_LEFT || it == Diag.UP_RIGHT } })
+    }
+
+    @Test
+    fun `QH-02 the QWERTY without Hangul is the layout of 0_97, and the two line up key for key`() {
+        assertTrue(plain.keys.all { it.dirJamo.isEmpty() && !it.eightWay })
+        assertEquals("QWERTY", plain.name)
+        assertEquals(plain.rows, hangul.rows)
+        assertEquals(plain.keys.size, hangul.keys.size)
+        // Only the letter keys' direction jamo differ.
+        for (i in plain.keys.indices) assertEquals("$i", plain.keys[i], hangul.keys[i].copy(dirJamo = emptyMap()))
+        assertSame(plain, TapLayouts.qwerty(hangul = false))
+        assertSame(hangul, TapLayouts.qwerty(hangul = true))
+    }
+
+    @Test
+    fun `QH-03 the 26 letter keys are 8-way by the data, every other key and the QWERTY without Hangul 4-way`() {
+        assertEquals(26, hangul.keys.count { it.eightWay })
+        assertTrue(hangul.keys.filter { it.eightWay }.all { it.kind == TapKeyKind.QWERTY_LETTER })
+        assertTrue(plain.keys.none { it.eightWay })
+    }
+
+    @Test
+    fun `QH-04 the judgement of a Hangul QWERTY key is by angle - up is 60 degrees now, the up diagonals between`() {
+        val key = hangul.key("r")
+        fun stroke(deg: Double, len: Float = 40f): TapGesture {
+            val rad = Math.toRadians(deg)
+            val dx = (len * kotlin.math.cos(rad)).toFloat()
+            val dy = (-len * kotlin.math.sin(rad)).toFloat()
+            val n = kotlin.math.ceil(kotlin.math.hypot(dx, dy)).toInt()
+            val pts = (0..n).map { StrokePoint(18f + dx * it / n, 24f + dy * it / n, it.toLong()) }
+            return TapGestureClassifier(KeyGeom("r", RectDp(0f, 0f, 36f, 48f), emptySet()), ThresholdDefaults.VALUES.minCrossDp, key.eightWay).run {
+                begin(pts.first())
+                pts.drop(1).dropLast(1).forEach { add(it) }
+                finish(pts.last())
+            }
+        }
+        val expect = listOf(
+            90.0 to Dir.UP, 61.0 to Dir.UP, 119.0 to Dir.UP, 60.0 to Dir.UP, 120.0 to Dir.UP,   // boundaries are ↑'s
+            59.0 to Diag.UP_RIGHT, 45.0 to Diag.UP_RIGHT, 135.0 to Diag.UP_LEFT, 121.0 to Diag.UP_LEFT,
+            30.0 to Dir.RIGHT, 150.0 to Dir.LEFT, 225.0 to Diag.DOWN_LEFT, 270.0 to Dir.DOWN, 315.0 to Diag.DOWN_RIGHT,
+        )
+        for ((deg, way) in expect) assertEquals("$deg", TapGesture.Exit(way), stroke(deg))
+        // The same key without Hangul: the edge crossed first (0.97), a 135° stroke from the centre leaves by the top.
+        assertFalse(plain.key("r").eightWay)
+    }
+
+    @Test
+    fun `QH-05 outputs - up-left and up-right type the jamo, empty diagonals the small letter, the rest as before`() {
+        for (g in listOf(TapGesture.Exit(Diag.UP_LEFT), TapGesture.ExitReturn(Diag.UP_LEFT), TapGesture.Rub(Diag.UP_LEFT))) {
+            assertEquals("$g", j('ㄱ'), r("r", g))
+            assertEquals("$g", j('ㅊ'), r("c", g))
+        }
+        assertEquals(j('ㄲ'), r("r", TapGesture.Exit(Diag.UP_RIGHT)))
+        assertEquals(j('ㅖ'), r("p", TapGesture.ExitReturn(Diag.UP_RIGHT)))
+        // Empty diagonals are the tap, no error vibration (FR-TAP-02c ④).
+        assertEquals(t("y"), r("y", TapGesture.Exit(Diag.UP_RIGHT)))
+        for (d in listOf(Diag.DOWN_LEFT, Diag.DOWN_RIGHT)) assertEquals(t("r"), r("r", TapGesture.Exit(d)))
+        assertEquals(t("y"), r("y", TapGesture.Rub(Diag.UP_RIGHT)))
+        // Tap, the four directions and the rubs are those of the QWERTY without Hangul, key for key.
+        val same = listOf(TapGesture.Tap) + Dir.entries.flatMap { listOf(TapGesture.Exit(it), TapGesture.ExitReturn(it), TapGesture.Rub(it)) }
+        for (k in letters(hangul)) for (g in same) {
+            assertEquals("${k.id} $g", TapKeyResolver.resolve(plain.key(k.id), g), TapKeyResolver.resolve(k, g))
+        }
+        assertEquals(t("R"), r("r", TapGesture.Exit(Dir.UP)))
+        assertEquals(t("["), r("i", TapGesture.Exit(Dir.LEFT)))
+    }
+
+    @Test
+    fun `QH-06 hints - the jamo in the upper corners, the Hangul colour chosen by the data`() {
+        assertEquals(mapOf(Dir.UP to "R", Diag.UP_LEFT to "ㄱ", Diag.UP_RIGHT to "ㄲ"), TapKeyResolver.edgeHints(hangul.key("r")))
+        assertEquals(mapOf(Dir.UP to "I", Dir.LEFT to "[", Dir.RIGHT to "]", Diag.UP_LEFT to "ㅑ"), TapKeyResolver.edgeHints(hangul.key("i")))
+        for (k in hangul.keys.filter { it.kind != TapKeyKind.FUNCTION }) for (w in WAYS) {
+            val expect = k.kind == TapKeyKind.QWERTY_LETTER && (w == Diag.UP_LEFT || (w == Diag.UP_RIGHT && k.id in "qwertop"))
+            assertEquals("${k.id} $w", expect, TapKeyResolver.isHangulHint(k, w))
+        }
+        // Not by key name: the same key data without the jamo, the Dubeolsik diagonals and the plain QWERTY are grey.
+        assertFalse(TapKeyResolver.isHangulHint(plain.key("r"), Diag.UP_LEFT))
+        assertFalse(TapKeyResolver.isHangulHint(TapLayouts.DUBEOLSIK.key("f"), Diag.UP_LEFT))   // ㄹ ↖ ㄼ
+        val made = TapKeyDef("x9", 2, 0f, 36f, TapKeyKind.QWERTY_LETTER, "x", dirJamo = mapOf(Diag.DOWN_LEFT to 'ㅋ'))
+        assertTrue(TapKeyResolver.isHangulHint(made, Diag.DOWN_LEFT))
+    }
+
+    @Test
+    fun `QH-07 while Ctrl or Alt is on the Hangul QWERTY is drawn as the QWERTY without Hangul`() {
+        assertSame(plain, TapLayouts.shown(hangul, chordOn = true))
+        assertSame(hangul, TapLayouts.shown(hangul, chordOn = false))
+        assertSame(plain, TapLayouts.shown(TapLayouts.DUBEOLSIK, chordOn = true))
+        assertTrue(TapLayouts.shown(hangul, chordOn = true).keys.none { k -> WAYS.any { TapKeyResolver.isHangulHint(k, it) } })
+    }
+
+    @Test
+    fun `QH-08 chord keys - every diagonal of every letter key sends the tap's key without Shift, never an exception`() {
+        assertEquals(ChordStroke(ChordKey.C, shift = false), ChordKeys.ofTap("c", TapGesture.Exit(Diag.UP_LEFT)))
+        assertEquals(ChordStroke(ChordKey.R, shift = false), ChordKeys.ofTap("r", TapGesture.Exit(Diag.UP_RIGHT)))
+        for (k in letters(hangul)) for (d in Diag.entries) {
+            for (g in listOf(TapGesture.Exit(d), TapGesture.ExitReturn(d), TapGesture.Rub(d))) {
+                assertEquals("${k.id} $g", ChordKeys.ofTap(k.id, TapGesture.Tap), ChordKeys.ofTap(k.id, g))
+            }
+        }
+        assertEquals(ChordStroke(ChordKey.R, shift = true), ChordKeys.ofTap("r", TapGesture.Exit(Dir.UP)))
+        assertEquals(ChordStroke(ChordKey.F, shift = false), ChordKeys.ofTap("f", TapGesture.Exit(Diag.UP_LEFT)))   // ㄹ ↖, as before
+    }
+}

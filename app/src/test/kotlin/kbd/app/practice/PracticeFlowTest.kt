@@ -151,6 +151,32 @@ class PracticeFlowTest {
     }
 
     @Test
+    fun `PR-39 the practice QWERTY composes its up-left jamo, a jamo is wrong at once, backspace takes it back (FSS#157)`() {
+        val f = PracticeFlow(listOf(PracticeTopics.UPPER))
+        f.open(PracticeTopics.UPPER)
+        f.start()
+        val i = tapInput()
+        fun act() = f.onAction(i.editor.text, i.editor.display, composing = i.editor.composing)
+        fun hangul(id: String, g: TapGesture) {
+            val k = TapLayouts.QWERTY_HANGUL.keys.single { it.id == id }
+            i.tapSink.onTapOutput(k, TapKeyResolver.resolve(k, g))
+        }
+        assertEquals(kbd.hangul.compose.ComposePolicy.DUBEOLSIK, i.dispatcher.composer!!.policy)
+        hangul("r", TapGesture.Exit(kbd.stroke.geom.Diag.UP_LEFT)); act()   // ㄱ composing: counted as typed, no beginning of "A"
+        assertEquals("ㄱ", i.editor.composing)
+        assertEquals(Verdict.WRONG, f.verdict)
+        hangul("k", TapGesture.Exit(kbd.stroke.geom.Diag.UP_LEFT)); act()
+        assertEquals("가", i.editor.text)
+        i.tapSink.onFunctionDown(FunctionKey.BACKSPACE); act()   // 가 → ㄱ
+        assertEquals("ㄱ", i.editor.text)
+        assertEquals(Verdict.WRONG, f.verdict)
+        i.tapSink.onFunctionDown(FunctionKey.BACKSPACE); act()   // empty: the ✗ goes
+        assertNull(f.verdict)
+        hangul("a", TapGesture.Exit(Dir.UP)); act()
+        assertEquals(Verdict.RIGHT, f.verdict)
+    }
+
+    @Test
     fun `PR-05 tap symbol items resolve as SRS appendix A_2 says`() {
         for ((label, g, out) in listOf(
             Triple("1", TapGesture.Exit(Dir.UP), "!"), Triple("/", TapGesture.Exit(Dir.UP), "?"), Triple("i", TapGesture.Exit(Dir.LEFT), "["),

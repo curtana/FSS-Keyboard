@@ -16,6 +16,8 @@ internal class OwnEditLedger {
         data class Committed(val len: Int) : Write
         data object DeletedKey : Write
         data class DeletedBefore(val n: Int) : Write
+        data class At(val cursor: Int) : Write
+        data object Kept : Write
     }
 
     /** Expected selection; −1 = unknown. */
@@ -53,6 +55,15 @@ internal class OwnEditLedger {
 
     /** `deleteSurroundingText(n, 0)`. */
     fun deletedBefore(n: Int) = write(Write.DeletedBefore(n))
+
+    /**
+     * A composing write whose cursor is known ([cursor], the Hangul composing verdict's expected cursor — FSS#157):
+     * `setComposingText` and the commit of a syllable the composer pushed out.
+     */
+    fun cursorAt(cursor: Int) = write(Write.At(cursor))
+
+    /** `finishComposingText`: the cursor stays where it is, but the editor may send a notice for it (FSS#157). */
+    fun kept() = write(Write.Kept)
 
     /** A write whose resulting cursor cannot be predicted: the next notice is taken as its result. */
     fun unknown() {
@@ -113,6 +124,8 @@ internal class OwnEditLedger {
                 else -> forget()
             }
             is Write.DeletedBefore -> if (s == e && e >= wr.n) moveTo(e - wr.n) else forget()
+            is Write.At -> moveTo(wr.cursor)
+            Write.Kept -> if (s == e) moveTo(e) else forget()
         }
     }
 

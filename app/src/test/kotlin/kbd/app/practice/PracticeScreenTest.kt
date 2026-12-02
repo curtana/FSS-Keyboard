@@ -155,6 +155,9 @@ class PracticeScreenTest {
         assertEquals(Math.round(5 * settings.rowHeightDp * d), enter.bottom)
         assertEquals(Math.round(4 * settings.rowHeightDp * d), slash.top)
         assertEquals(enter.left, slash.right)
+        // FSS#157 (OD-6): the real QWERTY, its ↖ ↗ Hangul included (PR-39).
+        val r = TapLayouts.QWERTY_HANGUL.keys.indexOfFirst { k -> k.id == "r" }
+        assertEquals(TapLayouts.QWERTY_HANGUL.keys[r], sv.keyAt(r))
         fun idle() {
             Shadows.shadowOf(Looper.getMainLooper()).idle()
             if (!compose.mainClock.autoAdvance) compose.mainClock.advanceTimeByFrame()

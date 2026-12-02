@@ -30,6 +30,12 @@ object TapKeyResolver {
         return out
     }
 
+    /**
+     * Whether the hint of [way] on [key] is a QWERTY key's Hangul jamo (FSS#157, SRS FR-TAP-01c ⑤, OD-8), drawn in its own
+     * colour: decided by the data — a QWERTY letter key with a jamo assignment in that direction — never by key name.
+     */
+    fun isHangulHint(key: TapKeyDef, way: Way): Boolean = key.kind == TapKeyKind.QWERTY_LETTER && way in key.dirJamo
+
 
     fun resolve(key: TapKeyDef, g: TapGesture): TapOutput {
         val a = key.assign
@@ -57,8 +63,9 @@ object TapKeyResolver {
 
     /**
      * A diagonal exit (FSS#109): the key's diagonal jamo, else the tap's output — a direction with nothing is the tap
-     * (SRS FR-TAP-02c ④: ㄹ ↘ = ㄹ, no error vibration). Keys without diagonals are never judged diagonally, but a
-     * caller passing one (Ctrl·Alt with QWERTY f for ㄹ, FR-TAP-02e ⑧) gets the tap as well.
+     * (SRS FR-TAP-02c ④: ㄹ ↘ = ㄹ, no error vibration). A QWERTY key of [kbd.stroke.layout.TapLayouts.QWERTY_HANGUL]
+     * takes this way too (r ↖ ㄱ, y ↗ = y, FSS#157). Keys without diagonals are never judged diagonally, but a caller
+     * passing one (Ctrl·Alt with QWERTY f for ㄹ, FR-TAP-02e ⑧) gets the tap as well.
      */
     private fun diagonal(key: TapKeyDef, d: Diag): TapOutput =
         key.dirJamo[d]?.let(::jamo) ?: resolve(key, TapGesture.Tap)

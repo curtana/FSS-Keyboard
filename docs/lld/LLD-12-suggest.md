@@ -1,7 +1,8 @@
 # LLD-12 단어 후보 (core-suggest, 후보 줄)
 
 - 대응 HLD 절: 5B(5B.1 언어 중립 경계 ~ 5B.6 차수), 7.3(설정·영문 사전 줄), 8장(단어 후보 줄), 9장(단어 후보 줄), 10장 R22~R27, 11장(단어 후보 줄), 12장(조합 구간 없이 기억하는 결정)
-- 버전 **0.1** (2026-11-24)
+- 버전 **0.2** (2026-12-02)
+- 0.2(FSS#157, SRS 0.98 FR-SUG-04 ①②③⑥·FR-TAP-01c ⑨, HLD 0.91 5B.3 "`InputDispatcher`", TBD-44 OD-1~10 오너 확정 2026-12-02 "전부 권장대로" OD-7): **영문 쿼티의 ↖·↗ 한글 자모와 후보** — 13절: 자모 결과를 조합기에 넘기기 전에 `SuggestKey.Text(자모)`로 알림(새 사건 종류 없음 — 영문 공급자는 단어 글자가 아니라서 단어 끝으로 다룸: `Typing`/`None` → `None(true)`, `JustPicked` → `None(true)`·자동 공백 남김, 엿보기 없음). 조합 중 ⌫ = `Backspace` → `None(false)`(앞 글자 모름). 공급자 코드는 바꾸지 않았다(7.3 표가 이미 그 결과). 8.4: 장부에 `cursorAt(c)`(조합 쓰기의 예상 커서 — 한글 조합 판정의 `predictedSel`과 같은 값)·`kept()`(확정 `finishComposingText`)를 더하고 `show`는 판정이 커서를 알 때 이것을, 모를 때만 `unknown()`을 부름(0.1은 늘 `unknown()`). 14절: `onUpdateSelection`이 `USER_MOVED`(조합 중 사용자가 커서를 옮김)이면 장부 결과와 상관없이 `reset(CURSOR)`. D-92. 시험 QI-08~QI-12, QS-02·QS-03(LLD-11 0.71)
 - 0.1(FSS#73, REQUIREMENTS 0.36 UR-A14 · SRS 0.97 3.9 FR-SUG-01~12·FR-SET-11·NFR-05·NFR-14·NFR-15·TBD-40(확정, 오너 결정 2026-11-24 "#145는 권장안대로 진행해")·TBD-41~43 · HLD 0.90 5B): 처음 판. 영문 쿼티의 사전 단어 완성, 고른 뒤 자동 공백(구두점 앞 지움, 직후 ⌫ 되돌리기), 축약형. 정한 세부 D-78~D-89(README 5절). 시험 ID는 [LLD-11-tests.md#7.12](LLD-11-tests.md#712-단어-후보-070-fss73-lld-12) — 이 문서는 함수와 규칙만 두고 기대값은 LLD-11에 둔다(README 2절 "참조").
 - 근거 분석(저장소 밖): `_workspace/analysis/en-autocomplete/`의 `code-integration.md`(코드 접점), `dictionary.md`(자료·라이선스·자료구조 측정), `scope.md`(동작 규칙). 이 문서의 파일:줄은 develop f1e8203 기준이다.
 - 표기·함수 명세 형식: [README.md#2](README.md#2-공통-표기-규칙). 이 문서에서 "공급자" = `SuggestionSource`, "줄" = 후보 줄 `SuggestionBarView`, "평소 길" = 0.96까지의 키 처리(`InputDispatcher`가 지금 하는 것).
@@ -423,6 +424,8 @@ internal class OwnEditLedger {
     fun committed(len: Int)             // 확정 글 len글자(UTF-16 단위)를 넣음
     fun deletedKey()                    // ⌫ 키 이벤트 한 번
     fun deletedBefore(n: Int)           // deleteSurroundingText(n, 0)
+    fun cursorAt(cursor: Int)           // 0.2: 결과 커서를 아는 조합 쓰기(조합 판정의 예상 커서)
+    fun kept()                          // 0.2: finishComposingText — 커서는 그대로
     fun unknown()                       // 결과 커서를 예상할 수 없는 쓰기
     fun explains(newS: Int, newE: Int): Boolean
 }
@@ -445,6 +448,7 @@ internal class OwnEditLedger {
   6. 그 밖: `(s, e) = (min, max)`, `expected` 비우고 **false**(키보드 쓰기로 설명되지 않는 변화 → 초기화).
 - **기다림의 한계:** 모름을 만든 쓰기(방향키 등)의 알림이 따로 오지 않고 뒤의 내 글자와 **한 알림으로 묶여** 오면, 그 알림을 방향키의 결과로 보아 예상이 묶인 글자 수만큼 어긋나고 다음 알림이 6이 되어 **초기화**한다(후보가 한 번 사라짐 — 쓰기는 일어나지 않으므로 입력창은 안전). 모름을 만든 쓰기가 **알림을 아예 내지 않으면**(커서가 움직이지 않는 가장자리 방향키, 글을 바꾸지 않는 조합 키 — 플랫폼 동작은 미확인) 기다림이 남아, 이어 친 글자의 알림을 그 쓰기의 결과로 받고 `pending`을 다시 적용해 예상 커서가 앞서간다. 그러면 그 자리와 겹친 사용자 터치 한 번이 4에서 묻힐 수 있다(드묾 — 다음 알림부터 맞음, 고르기 등은 전제 확인으로 막혀 입력창은 안전). 3의 모름에서도 사용자 터치를 한 번 놓칠 수 있으나, 시작 값 없음·맨 앞 ⌫·범위 밖 지우기 뒤에는 공급자가 이미 "단어 없음, 앞 글자 모름"이고 그동안의 고르기·되돌리기·공백 지우기는 전제 확인(8.3)으로 막힌다. 실기 DV-45 ③(방향키 → 단어 입력 → 다른 곳 터치).
 - 한계(실기 R22 ③): 앱이 알림을 묶지 않고 중간 위치를 건너뛰어 보내면 3이 맞고, 앱이 자기 글을 바꾸면(자동 서식) 5가 되어 초기화한다(SRS 그대로 — 앱이 글을 바꿈). 이모지처럼 두 단위인 글자 하나를 ⌫ 하면 예상이 1 어긋나 5가 된다 — 그때는 단어가 없거나(이모지는 단어 끝) 초기화되어도 해가 없다.
+- **조합 쓰기(0.2, FSS#157, SRS FR-SUG-04 ②의 "한글 조합 중 글자의 갱신과 확정"):** `cursorAt(c)`: 앎이면 새 커서 = c, 기다림이면 `pending += cursorAt(c)`, 그 밖의 모름이면 모름 그대로. `kept()`: 앎이고 `s == e`이면 새 커서 = e(같은 자리를 `expected`에 한 번 더 — 확정 알림이 따로 와도 맞게), 앎이고 선택이 있으면 모름, 기다림이면 `pending += kept`. `ComposingController.show(r)`은 쓰기 전 `predictedSel != −1`(조합 판정이 커서를 앎)이면 `commitText(r.committed)` 뒤와 `setComposingText(d)` 뒤에 각각 `cursorAt(predictedSel)`(그 쓰기의 `expectCommit`·`expectComposing`이 정한 값 — 판정과 장부가 같은 값을 씀, HLD 5B.3 권장)을, 모르면 0.1처럼 `unknown()`을 부른다. `finishComposing()`은 `finishComposingText` 뒤 `kept()`. 임시 글자 빼기(그래피티)·`finishAfterUserMove`는 0.1 그대로 `unknown()`. 예: 커서 0에서 ↖ㄱ ↖ㅏ ↖ㄴ → `expected` [1, 1, 1], 이어 `a`(확정 + 글자) → [.., 1, 2]; 알림 1·1·1·2가 따로 와도, 2 하나로 묶여 와도 참(QI-12). 판정 쪽(`predictedSel`·`expected`·`SelectionVerdict`)은 바꾸지 않는다.
 - `isOwnCursorChange(newS, newE)` = `ledger.explains(newS, newE)`. 서비스가 `onUpdateSelection`에서 기존 판정 처리 **뒤에** 늘 부른다(14절).
 - 시험: OL-01~OL-15.
 
@@ -600,6 +604,7 @@ class InputDispatcher(…) {
 | `markInput()` 부르는 자리 | 그대로(무동작 스페이스·되돌리기도 "입력"으로 친다 — 0.96의 스페이스·⌫와 같음) |
 
 - `keyed(k, normal)` = `val s = suggest; if (s == null) normal() else s.key(k, normal)`.
+- **자모 갈래(0.2, FSS#157, SRS FR-SUG-04 ①⑥):** `keyed(SuggestKey.Text(jamo.toString())) { 조합기에 자음·모음 사건, out.show(…) }`. 새 사건 종류를 두지 않는다(HLD 5B.3 권장 — 언어 중립 키 사건의 "글자"에 자모를 그대로). 영문 공급자에서의 결과(7.3 표 그대로, 코드 변경 없음): `Typing(w)` + 자모 → `None(true)`(단어는 입력창에 그대로, 후보 비움), `None` + 자모 → `None(true)`, `Blocked` + 자모 → `None(true)`, `JustPicked` + 자모 → `PUNCT_JOIN`이 아니라 `Pass`, `None(true)`(자동 공백 남김, FR-SUG-07 ⑤). 조합 중에는 늘 `None(true)`라 후보 줄이 빈 줄이다. 조합 중 ⌫ → `Backspace` → `None(false)` — 조합을 다 지운 뒤 다음 영문 글자는 앞뒤를 읽는다(FR-SUG-04 ⑥ "앞 글자 모름"; 조합이 남아 있어도 같은 상태이고, 이때 읽는 앞 글자는 조합 중인 한글이라 단어 글자가 아니므로 결과가 같다). 조합이 영문 글자로 끝나면 그 글자는 글 갈래(`finishAll()` 뒤 글자)이고 `None(true)` + 글자 = 읽지 않고 새 단어(`한글` 다음 `the`, QI-09·QS-02). 숫자·기호·스페이스로 끝나면 그 글자가 단어 끝이다.
 - 그래피티(`GraffitiInputHandler`)의 쓰기는 이 길을 타지 않는다(그 모드에는 공급자가 없다). 커서 장부에는 `ComposingController`를 거쳐 알려진다(8.4).
 
 ## 14. `KeyboardService` 배선과 사전 따로 읽기 (T-e)
@@ -612,7 +617,7 @@ class InputDispatcher(…) {
 | `newBar()` | `SuggestionBarView(this, feedback)`; `onPick = { i, r -> guard.stroke(SITE_PICK) { suggestion.pick(i, r) } }`; `bar = 그것`; `suggestion.onCandidates = { c, r -> bar?.show(c, r) }` |
 | `onStartInputView`(`:124-140`) | `composing.onStart(…)` 다음에 `suggestion.fieldAllowed = f.autocompleteAllowed`, `suggestion.reset(FIELD)`(입력창 바뀜·다시 뜸, FR-SUG-09 ②) |
 | `showModeView`(`:232-261`) | 맨 앞에서 `suggestion.mode = mode`(바뀌면 12.1이 초기화 — 숫자류 입력창 자동 전환·꺼진 모드 전환 포함) |
-| `onUpdateSelection`(`:142-149`) | 지금의 `when`(판정 처리) 뒤에 `if (!composing.isOwnCursorChange(newSelStart, newSelEnd)) suggestion.reset(CURSOR)` — 알림마다 한 번 |
+| `onUpdateSelection`(`:142-149`) | 지금의 `when`(판정 처리) 뒤에 `if (!composing.isOwnCursorChange(newSelStart, newSelEnd)) suggestion.reset(CURSOR)` — 알림마다 한 번. 0.2(FSS#157): `own = isOwnCursorChange(…)`를 늘 부른 뒤 `!own || verdict == USER_MOVED`이면 `reset(CURSOR)` — 조합 중 사용자가 커서를 옮기면 판정 처리(`finishAfterUserMove`)가 장부를 `unknown()`으로 두어 그 알림이 "내 쓰기"로 설명되지만 사용자의 이동이다(QS-03) |
 | `onFinishInputView`(`:156-164`) · `onFinishInput`(`:166-170`) | `suggestion.reset(FINISHED)` |
 | `onConfigurationChanged`(`:188-192`) | `suggestion.reset(CONFIG)` |
 | `applySettings`(`:264-280`) | `suggestChanged = s.wordSuggest != settings.wordSuggest`. 바뀌었으면 `suggestion.reset(SETTING)`, `suggestion.enabled = s.wordSuggest`, 켬 → `loadDictionary()` · 루트가 있으면 `root.setSuggestionBar(newBar())`, 끔 → `releaseDictionary()` · 루트가 있으면 `root.setSuggestionBar(null)`, `bar = null`. 루트가 있으면 `relayout()`(지금 다시 놓는 조건에 `suggestChanged`를 더함 — 모드·조합 중 글자는 그대로, FR-SUG-01 ④). 줄 높이가 바뀌면 지금처럼 `relayout()`이 후보 줄 높이도 바꾼다 |

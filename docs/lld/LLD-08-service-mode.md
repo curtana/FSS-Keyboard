@@ -1,7 +1,8 @@
 # LLD-08 입력기 생명주기·플랫폼 처리·모드 키
 
 - 대응 HLD 절: 8장(입력기 생명주기와 플랫폼 처리), 8.1(ModeController), 5A의 창 높이·바닥 정렬·처리 시점
-- 버전 **0.35** (2026-11-24)
+- 버전 **0.36** (2026-12-02)
+- 0.36(FSS#157, SRS 0.98 FR-TAP-01c ③④⑥⑦·FR-CMN-04·07·FR-SUG-04 ⑥, HLD 0.91 4.4·5A "조합기 수명"·5B.3·8장, TBD-44 OD-1~10 오너 확정 2026-12-02 "전부 권장대로"): **한글이 있는 쿼티와 조합기를 판정 하나로** — 새 3.3 `QwertyHangul`(app `kbd.app.ime`, 안드로이드 없음): `on(mode, field) = mode == QWERTY && !field.numericLike`, `layout(mode, field)`, `composer(mode, field)`. `showModeView`는 이 둘로 조합기와 탭 배치를 고른다(쿼티 + 숫자류 아님 = `TapLayouts.QWERTY_HANGUL` + 두벌식 정책 조합기, 숫자류 = `QWERTY` + 없음). 6.1 `onTapResult`의 자모 갈래를 `keyed(SuggestKey.Text(자모))`로 감쌈(LLD-12 13절). 4절 `ComposingController.show`·`finishComposing`이 커서 장부에 조합 쓰기의 예상 커서를 알림(LLD-12 8.4). 3절 `onUpdateSelection`: `USER_MOVED`면 장부 결과와 상관없이 후보 초기화(LLD-12 14절). 확정 시점·⌫는 지금 길 그대로(3.3 표). 시험 QI-01~QI-12, QS-01~QS-03(LLD-11 0.71)
 - 0.35(FSS#73, SRS 0.97 FR-SUG-01~10·FR-SET-11, HLD 0.90 5B.3·5B.4·8장): **영문 단어 후보** — 명세는 [LLD-12-suggest.md](LLD-12-suggest.md)에 두고 여기에는 닿는 자리만 적었다: 2절 `FieldInfo.noSuggest`·`autocompleteAllowed`(LLD-12 8.1), 3절 서비스 배선(14절), 4절 `EditorPort` 읽기·지우기 기본 구현·`ComposingController.applyEdits`·커서 장부(8.2~8.4 — 4.1의 판정은 그대로), 6절 `InputDispatcher.suggest`(13절), 7절 후보 줄 높이·놓기·안내표 버튼 기준(10절). 설정이 꺼져 있으면 이 문서의 모든 동작이 0.34와 같다
 - 0.34(FSS#98, SRS 0.87 FR-TAP-15~18, HLD 0.80 5A "조합 키 Ctrl·Alt"·8장·R13): **조합 키 Ctrl·Alt**(새 6.3) — `InputDispatcher`가 켜진 조합 키 집합 `chord`와 눌린 기능키마다 그 누름에 실린 집합을 갖는다(`onChordChanged` 알림, `clearChord()`). 글자·숫자·기호 키의 입구 `onTapResult(key, out, gesture)`와 기능키의 입구 `onFunctionDown` 맨 앞에서 조합 키 길(꺼냄 → 조합 확정 → `ChordKeys`(LLD-05A 2.4) → `ComposingController.chordKey` → `EditorPort.sendChord`)과 평소 길을 가른다(6.1). `AndroidEditorPort.sendChord`는 물리 자판과 같은 순서의 키 입력만 보낸다(4절). 서비스는 `onStartInputView`·`onFinishInputView`·`onFinishInput`·`onConfigurationChanged`·꺼진 모드의 자동 전환에서 `clearChord()`를 부르고, 조합 키가 바뀌면 탭 자판 뷰에 알린다(3절). Ctrl·Alt가 꺼져 있으면 0.32와 모든 길이 같다.
 - 0.33(FSS#95, SRS 0.86 FR-CMN-02·03 ②·03f·10·10a, HLD 0.79 8장·8.1: **긋기 입력 모드 삭제, 모드 키 순환 순서 한글 두벌식 → 영문 쿼티 → 그래피티**): ① `InputMode { DUBEOLSIK, QWERTY, GRAFFITI }`(선언 순서 = 순환 순서, LLD-03 3.5). 저장이 없을 때 시작 모드 = `available[0]` = 한글 두벌식(5절). `ModeController`의 코드는 그대로이고 순서만 바뀐다. ② **옮겨 오기:** 저장된 마지막 모드 이름이 지금 없는 이름(`"SWIPE"`)이면 `SettingsStore`가 없음으로 읽어 `ModeController(…, saved = null, …)`이 된다(5절, LLD-07 6.1, 시험 MC-40~MC-42). ③ `KeyboardService`는 `SwipeHost`가 아니고 `SwipeModule`을 쓰지 않는다. `showModeView`는 탭 자판 뷰 아니면 그래피티 패드다(3절). ④ `InputDispatcher`에서 `swipeState`·`onJamoEvents`·`onSwipeText`·`centerText`·`closeSwipe`를 지웠다. `resetParsers`는 그래피티만 비우고, ⌫는 그래피티 아니면 조합기다(6.1). ⑤ `ComposingController.show(r, g)`의 `replacesLast`(긋기 낱모음 ‥)를 지웠다(4절). ⑥ 7절: 모드 뷰는 탭 자판(6줄)·그래피티(5줄) 둘. 탭 자판·그래피티·모드 키·좌우 여유 칸·자판 판·띄운 자판의 동작은 그대로다. 아래 0.32까지의 이력에 나오는 긋기 자판·`Swipe…`·SWIPE n.n은 이 판에서 없어졌다.
@@ -115,6 +116,26 @@ if modes.current == GRAFFITI && before != GRAFFITI: dispatcher.graffiti?.enterMo
 
 - 0.34(FSS#98): `clearChord()`는 `restarting`이어도 부른다(같은 입력창에서 키보드가 다시 뜸 = FR-TAP-17 ① (마)). 앱이 입력을 다시 시작시켜 켜 둔 조합 키가 뜻밖에 꺼지는 입력창이 있는지는 실기 확인이다(HLD R13 ⑦, DV-39 ⑩). 숫자류 입력창의 자동 전환(쿼티로 시작·돌아가기)도 이 한 번으로 꺼진다(FR-TAP-17 ① (다)). `onUpdateSelection`에서는 부르지 않는다(FR-TAP-17 ② — 글을 선택한 뒤 Ctrl + C).
 - 0.27: `applyEnabled`는 enter·leave 다음이다. 그래서 숫자류 입력창 안이면 `current`(= QWERTY, 늘 켬)는 그대로이고 돌아갈 모드만 고쳐지며, 문자 입력창으로 돌아온 뒤 돌아갈 모드가 꺼져 있었으면 그 다음 켜진 모드가 된다(사례 표 8행).
+
+### 3.3 쿼티의 한글과 조합기 — `QwertyHangul` (0.36, FSS#157, SRS FR-TAP-01c, HLD 5A "조합기 수명")
+
+```kotlin
+object QwertyHangul {                                     // app kbd.app.ime, 안드로이드 없음
+    const val IN_NUMERIC_FIELDS = false                   // OD-5: 숫자류 입력창의 쿼티는 한글 없음
+    const val IN_PRACTICE = true                          // OD-6: 연습 쿼티는 실제와 같이 한글 있음(LLD-07 2.3)
+    fun on(mode: InputMode, f: FieldInfo): Boolean = mode == QWERTY && (IN_NUMERIC_FIELDS || !f.numericLike)
+    fun layout(mode: InputMode, f: FieldInfo): TapLayout? // QWERTY → TapLayouts.qwerty(on(mode, f)), DUBEOLSIK → DUBEOLSIK, GRAFFITI → null
+    fun composer(mode: InputMode, f: FieldInfo, onInvalid: (String) -> Unit = {}): HangulComposer?
+        // DUBEOLSIK 또는 on(mode, f) → HangulComposer(DUBEOLSIK, onInvalid), GRAFFITI → GRAFFITI 정책, 그 밖 → null
+}
+```
+
+- **판정 하나(HLD 5A):** `showModeView(mode, f)`는 `dispatcher.composer = QwertyHangul.composer(mode, f, ::onInvalidComposerEvent)`, 탭 배치 = `QwertyHangul.layout(mode, f)`. 둘 다 `on(mode, f)`에서 나오므로 "한글이 있는 쿼티가 보임 ⇔ 쿼티 모드에 조합기가 있음"이 늘 같이 간다(QI-01이 모든 모드 × 입력창 종류에서 본다). 오너가 정한 값 가운데 켬·끔으로 바뀔 수 있는 것(OD-5·OD-6)은 이 객체의 상수 한 곳에 둔다. 색(OD-8)은 `TapKeyboardView.HANGUL_HINT_COLOR`, 켜진 동안 숨김(OD-4)은 `TapLayouts.shown` 한 곳이다.
+- **정책:** 두벌식 정책 그대로(같은 병합 표·⌫ 입력 단위, HLD 4.4). 쿼티에는 겹받침·겹모음 한 번 긋기가 없어 그 갈래는 쓰이지 않는다.
+- **입력창이 바뀔 때(FR-CMN-04b):** `onStartInputView`(3.1)가 `finishAll()`로 조합을 확정한 뒤 `showModeView(modes.current, f)`를 부르므로, 같은 쿼티 모드에서 일반 ↔ 숫자류 입력창으로 바뀌면 조합기와 배치가 함께 바뀐다(QS-01). 숫자류 입력창 안에서 모드 키로 쿼티를 다시 골라도 `f`가 숫자류라 한글 없음이다(`dispatcher.onShowMode`가 `dispatcher.field`를 넘김).
+- **확정하는 때(SRS FR-TAP-01c ④) — 새 코드 없음:** 영문 글자·기호·숫자(`onTapResult` 글 갈래 = `finishAll()` 뒤 글자, FR-TAP-11a), 스페이스·↵·⇥·방향키·Esc·Del(6.1 각 줄의 `finishAll()`), 조합 키가 실린 키(`finishForChord`), 모드 키 탭·↑(`onModeKey`·`onSettingsStroke`), 커서 이동(`onCursorMoved`), 입력창 변경·키보드 내려감(`onStartInputView`·`onFinishInputView`·`onFinishInput`). 빈 대각선(↙·↘·빈 ↗)은 탭 결과인 글이라 같은 글 갈래다. Ctrl·Alt를 켜고 끄는 것(`toggleChord`)은 조합을 건드리지 않는다. 확인: QI-04·QI-05, QS-01.
+- **⌫(FR-CMN-07):** `backspace()` → `composer.backspace()`가 마지막 입력 단위(= 긋기 하나 = 자모 하나)를 되돌림, 조합이 없으면 `deleteBefore`. 지금 길 그대로(QI-03).
+- **"입력"(FR-CMN-03a):** 자모 결과도 `onTapResult` 끝의 `markInput()`을 지난다(QI-05).
 
 ### 3.2 `applyEnabledModes(on)` (0.27, FSS#31)
 설정 `flow`의 값이 올 때마다(`applySettings`의 끝, 메인 스레드) 부른다. `on = settings.enabledModes`.
@@ -330,6 +351,8 @@ class InputDispatcher(private val modes: ModeController, private val out: Compos
 | `restore(s)` (`GuardedState`) | 스냅숏에 든 것만 각 객체의 `restore`로 되돌림(null 칸은 건너뜀). 편집기·`ComposingController`는 건드리지 않는다(D-32) | HLD 9장 |
 
 - 숫자류 입력창에서도 입력 분류(6.2)와 `markInput()`은 같다(SRS FR-CMN-03a "숫자류 입력창(FR-CMN-04)에서도 이 구분은 같다"). 0.1의 `keypadActive`(숫자 자판 입력은 typed를 바꾸지 않음)는 숫자 키패드가 없어져 없앴다.
+
+- 0.36(FSS#157): `onTapResult`의 **자모 갈래**는 `keyed(SuggestKey.Text(자모 한 글자)) { 조합기가 있으면 out.show(composer.apply(자음·모음 사건)) }`로 감싼다 — 공급자에 단어 끝 사건을 조합기보다 먼저 알린다(LLD-12 13절). 후보가 활성이 아닌 두벌식·그래피티·연습에서는 `normal()`만 불려 0.35와 같다. 조합기가 없으면(한글이 없는 쿼티) 자모는 오지 않는다(배정이 없음).
 
 ### 6.2 "입력" 분류 (FR-CMN-03a)
 

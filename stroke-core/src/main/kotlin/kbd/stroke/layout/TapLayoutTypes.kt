@@ -35,9 +35,11 @@ data class TapKeyDef(
     val shiftJamo: Char? = null,
     val function: FunctionKey? = null,
     /**
-     * Dubeolsik letter keys only: the jamo each direction types, from two tables in [TapLayouts] (HLD 5A, LLD-05A §3.3):
-     * the compound finals of the consonant keys (issue #242, e.g. ㄹ ← ㄻ) and the compound vowels of the ㅗ ㅜ ㅡ keys
-     * (FSS#110, e.g. ㅗ → ㅘ). Since FSS#109 a direction may be a diagonal ([kbd.stroke.geom.Diag], e.g. ㄹ ↖ ㄼ).
+     * Letter keys with a Hangul assignment only: the jamo each direction types (HLD 5A, LLD-05A §3.3). On Dubeolsik keys
+     * from two tables in [TapLayouts]: the compound finals of the consonant keys (issue #242, e.g. ㄹ ← ㄻ) and the
+     * compound vowels of the ㅗ ㅜ ㅡ keys (FSS#110, e.g. ㅗ → ㅘ). On the QWERTY keys of [TapLayouts.QWERTY_HANGUL]
+     * (FSS#157) ↖ and ↗ only, the Dubeolsik jamo of the same place. Since FSS#109 a direction may be a diagonal
+     * ([kbd.stroke.geom.Diag], e.g. ㄹ ↖ ㄼ, r ↖ ㄱ).
      */
     val dirJamo: Map<kbd.stroke.geom.Way, Char> = emptyMap(),
     /** Rows the key takes from [row] down (FSS#105): 2 for ↵, 1 for every other key. */

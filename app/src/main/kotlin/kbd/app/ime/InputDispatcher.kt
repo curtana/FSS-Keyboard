@@ -33,7 +33,10 @@ class InputDispatcher(
     private val saveMode: (InputMode) -> Unit,
 ) : TapSink, InputSink, GuardedState {
 
-    /** Per-mode policy (LLD-08 §3.1); null in QWERTY, where letters are committed at once. */
+    /**
+     * Per-mode policy (LLD-08 §3.1); null in the QWERTY without Hangul, where letters are committed at once. The QWERTY
+     * with Hangul has a Dubeolsik-policy one for its ↖ ↗ jamo (FSS#157, LLD-08 §3.3).
+     */
     var composer: HangulComposer? = null
 
     /** Graffiti mode only (LLD-08 §6): set while the graffiti view is shown and null otherwise. */
@@ -90,10 +93,14 @@ class InputDispatcher(
         val jamo = out.jamo
         val text = out.text
         if (jamo != null) {
-            val j = Jamo.ofCompat(jamo)
-            val c = composer
-            if (j != null && c != null) {
-                this.out.show(c.apply(if (j.kind == JamoKind.CONSONANT) JamoEvent.Consonant(j) else JamoEvent.Vowel(j)))
+            // A word end to the suggestions before the composer takes it (FSS#157, SRS FR-SUG-04 ①⑥, LLD-12 §13): the
+            // jamo as the text of the key. Only the QWERTY has a provider; elsewhere this is the normal path alone.
+            keyed(SuggestKey.Text(jamo.toString())) {
+                val j = Jamo.ofCompat(jamo)
+                val c = composer
+                if (j != null && c != null) {
+                    this.out.show(c.apply(if (j.kind == JamoKind.CONSONANT) JamoEvent.Consonant(j) else JamoEvent.Vowel(j)))
+                }
             }
         } else if (text != null) {
             keyed(SuggestKey.Text(text)) {

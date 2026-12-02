@@ -50,6 +50,7 @@ import kbd.app.graffiti.GraffitiPadGeometry
 import kbd.app.graffiti.GraffitiPadView
 import kbd.app.graffiti.GraffitiRecognizers
 import kbd.app.ime.InputMode
+import kbd.app.ime.QwertyHangul
 import kbd.app.settings.AppStores
 import kbd.app.settings.KeyboardAppTheme
 import kbd.app.store.ErrorLog
@@ -149,7 +150,8 @@ internal class BoardFactory(
         }
         when (item.board) {
             PracticeBoard.TAP_QWERTY -> {
-                val layout = TapLayouts.QWERTY   // the real English QWERTY keyboard, edit row included (owner decision A)
+                // The real English QWERTY keyboard, edit row and ↖ ↗ Hangul included (owner decision A; FSS#157, OD-6).
+                val layout = TapLayouts.qwerty(QwertyHangul.IN_PRACTICE)
                 val v = TapKeyboardView(context, input.tapSink, input.guard, input.feedback)
                 v.setLayout(layout, input.thresholds, row)
                 frame.addView(v, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, px(layout.rows * row)))
