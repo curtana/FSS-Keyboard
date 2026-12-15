@@ -560,4 +560,25 @@ class TapKeyboardChordViewTest {
         touch.tap(0, cx("alt"), cy("alt"))
         assertEquals(off, draw().texts)
     }
+
+    @Test
+    fun `CV-20 the password fields' QWERTY draws the Hangul as the Hangul QWERTY does, Ctrl on hides it, names the letters (FSS 165)`() {
+        val (qwerty, qwertyNames) = qwertyDrawing(setOf(ChordModifier.CTRL))
+        show(TapLayouts.QWERTY_HANGUL)
+        val hangul = draw()
+        show(TapLayouts.QWERTY_HANGUL_HINTS)
+        val hints = draw()
+        // The same texts in the same places, colours and sizes: 26 ↖ and 7 ↗ in light blue (FR-TAP-01c ③⑤).
+        assertEquals(hangul.texts, hints.texts)
+        assertEquals(hangul.textColors, hints.textColors)
+        assertEquals(hangul.textSizes, hints.textSizes)
+        assertEquals(33, hints.texts.count { hints.textColors[it.first] == 0xFF8EC5FF.toInt() })
+        assertEquals("r", node("r").contentDescription.toString())
+        touch.tap(0, cx("ctrl"), cy("ctrl"))
+        assertFalse(hangulDrawn(draw()))
+        assertEquals(qwerty, draw().texts)
+        assertEquals(qwertyNames, TapLayouts.QWERTY.keys.map { node(it.id).contentDescription.toString() })
+        touch.tap(0, cx("ctrl"), cy("ctrl"))
+        assertEquals(hints.texts, draw().texts)
+    }
 }

@@ -26,7 +26,11 @@ object TapKeyResolver {
         fun shown(o: TapOutput): String? = o.text ?: o.jamo?.toString()
         val tap = shown(resolve(key, TapGesture.Tap))
         val out = LinkedHashMap<Way, String>()
-        for (d in WAYS) shown(resolve(key, TapGesture.Exit(d)))?.takeIf { it != tap }?.let { out[d] = it }
+        for (d in WAYS) {
+            // A hint-only key draws its jamo where they would be, though the stroke types the tap (FSS#165).
+            val drawnOnly = if (key.hintOnly) key.dirJamo[d]?.toString() else null
+            (drawnOnly ?: shown(resolve(key, TapGesture.Exit(d))))?.takeIf { it != tap }?.let { out[d] = it }
+        }
         return out
     }
 
@@ -73,10 +77,12 @@ object TapKeyResolver {
      * [kbd.stroke.layout.TapLayouts.QWERTY_HANGUL] takes this way too (r ↖ ㄱ, y ↗ = y, FSS#157), and a Dubeolsik key of
      * [kbd.stroke.layout.TapLayouts.DUBEOLSIK_LATIN] (ㄹ ↖ f, ㄹ ↗ F, ㅗ ↘ ㅙ, ㄹ ↙ = ㄹ, FSS#160). A key has a jamo or a
      * letter in one direction, never both. Keys without diagonals are never judged diagonally, but a caller passing one
-     * (Ctrl·Alt with QWERTY f for ㄹ, FR-TAP-02e ⑧) gets the tap as well.
+     * (Ctrl·Alt with QWERTY f for ㄹ, FR-TAP-02e ⑧) gets the tap as well. A [TapKeyDef.hintOnly] key's jamo are only
+     * drawn: its letter comes instead (password fields, FSS#165: r ↖ = r, r ↗ = R, y ↗ = y).
      */
     private fun diagonal(key: TapKeyDef, d: Diag): TapOutput =
-        key.dirJamo[d]?.let(::jamo) ?: key.dirText[d]?.let(::text) ?: resolve(key, TapGesture.Tap)
+        key.dirJamo[d]?.takeUnless { key.hintOnly }?.let(::jamo) ?: key.dirText[d]?.let(::text)
+            ?: resolve(key, TapGesture.Tap)
 
     private fun qwerty(letter: String, a: KeyAssign?, g: TapGesture): TapOutput = when (g) {
         TapGesture.Tap -> text(letter)
