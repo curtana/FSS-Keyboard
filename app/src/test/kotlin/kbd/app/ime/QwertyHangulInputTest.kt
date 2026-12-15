@@ -27,8 +27,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * LLD-11 §7.13 QI-01..QI-12: the Hangul QWERTY in the input path (FSS#157, SRS FR-TAP-01c ③④⑥⑨, LLD-08 §3.3, LLD-12
- * §13) — one decision for the layout and the composer, composing with the Dubeolsik policy, what finishes it, ⌫ by
+ * LLD-11 §7.13 QI-01..QI-13: the Hangul QWERTY in the input path (FSS#157, SRS FR-TAP-01c ③④⑥⑨, LLD-08 §3.3, LLD-12
+ * §13), and the password fields' QWERTY with the Hangul drawn only (QI-13, FSS#165) — one decision for the layout and the composer, composing with the Dubeolsik policy, what finishes it, ⌫ by
  * jamo, the chord keys and the word suggestions. Android-free: a real dispatcher, composing controller and suggestion
  * controller over an editor that keeps committed and composing text like `InputConnection`.
  */
@@ -90,7 +90,9 @@ class QwertyHangulInputTest {
         for (f in listOf(number, password, text.copy(fieldClass = FieldClass.PHONE), text.copy(fieldClass = FieldClass.DATETIME))) {
             assertTrue("$f", f.numericLike)
             assertFalse("$f", QwertyHangul.on(InputMode.QWERTY, f))
-            assertSame("$f", TapLayouts.QWERTY, QwertyHangul.layout(InputMode.QWERTY, f))
+            // 0.74 new expectation (FSS#165): a password field's QWERTY shows the Hangul without typing it (QI-13).
+            val shown = if (f.isPassword) TapLayouts.QWERTY_HANGUL_HINTS else TapLayouts.QWERTY
+            assertSame("$f", shown, QwertyHangul.layout(InputMode.QWERTY, f))
             assertNull("$f", QwertyHangul.composer(InputMode.QWERTY, f))
         }
         assertSame(TapLayouts.QWERTY_HANGUL, QwertyHangul.layout(InputMode.QWERTY, text))
@@ -259,6 +261,44 @@ class QwertyHangulInputTest {
         val r = TapLayouts.QWERTY.keys.single { it.id == "r" }
         dd.onTapResult(r, TapKeyResolver.resolve(r, TapGesture.Exit(Diag.UP_LEFT)), TapGesture.Exit(Diag.UP_LEFT))
         assertEquals(listOf("commit(r)"), e.calls)
+    }
+
+    @Test
+    fun `QI-13 password fields - the Hangul drawn only, no composer, a diagonal types the letter - other fields as before`() {
+        // The four password variations, from the editor's input type (FieldInfo.from, class and variation together).
+        val passwords = listOf(0x01 or 0x80, 0x01 or 0x90, 0x01 or 0xE0, 0x02 or 0x10).map { FieldInfo.from(it, 0) }
+        for (f in passwords) {
+            assertTrue("$f", f.isPassword)
+            assertTrue("$f", QwertyHangul.hintsOnly(InputMode.QWERTY, f))
+            assertFalse("$f", QwertyHangul.on(InputMode.QWERTY, f))
+            assertSame("$f", TapLayouts.QWERTY_HANGUL_HINTS, QwertyHangul.layout(InputMode.QWERTY, f))
+            assertNull("$f", QwertyHangul.composer(InputMode.QWERTY, f))
+            assertFalse("$f", f.autocompleteAllowed)   // FSS#161: still no word suggestions in a password field
+            // Dubeolsik and graffiti as before.
+            assertFalse("$f", QwertyHangul.hintsOnly(InputMode.DUBEOLSIK, f))
+            assertSame("$f", TapLayouts.DUBEOLSIK, QwertyHangul.layout(InputMode.DUBEOLSIK, f))
+            assertFalse("$f", QwertyHangul.hintsOnly(InputMode.GRAFFITI, f))
+        }
+        // Number, phone and date fields: no Hangul shown; an ordinary field: Hangul to type.
+        for (f in listOf(0x02, 0x03, 0x04).map { FieldInfo.from(it, 0) }) {
+            assertFalse("$f", QwertyHangul.hintsOnly(InputMode.QWERTY, f))
+            assertSame("$f", TapLayouts.QWERTY, QwertyHangul.layout(InputMode.QWERTY, f))
+        }
+        assertFalse(QwertyHangul.hintsOnly(InputMode.QWERTY, text))
+        assertSame(TapLayouts.QWERTY_HANGUL, QwertyHangul.layout(InputMode.QWERTY, text))
+        // Typing in a password field: ↖ ↗ type the key's letter at once, no composing; ↑ is still the capital.
+        val e = ComposeEditor()
+        val dd = InputDispatcher(ModeController(InputMode.entries.toList(), InputMode.QWERTY), ComposingController(e), noFeedback) {}
+        dd.composer = QwertyHangul.composer(InputMode.QWERTY, password)
+        val hl = TapLayouts.QWERTY_HANGUL_HINTS
+        fun go(id: String, g: TapGesture) = hl.keys.single { it.id == id }.let { dd.onTapResult(it, TapKeyResolver.resolve(it, g), g) }
+        go("r", TapGesture.Exit(Diag.UP_LEFT))
+        go("r", TapGesture.Exit(Diag.UP_RIGHT))
+        go("k", TapGesture.ExitReturn(Diag.UP_LEFT))
+        go("c", TapGesture.Rub(Diag.UP_LEFT))
+        go("a", TapGesture.Exit(Dir.UP))
+        assertEquals(listOf("commit(r)", "commit(r)", "commit(k)", "commit(c)", "commit(A)"), e.calls)
+        assertEquals("", e.composing)
     }
 
     // QI-08..QI-12: word suggestions (SRS FR-SUG-04 ①②⑥, FR-TAP-01c ⑨, LLD-12 §13).

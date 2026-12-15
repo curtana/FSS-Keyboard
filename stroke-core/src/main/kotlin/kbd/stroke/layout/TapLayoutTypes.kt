@@ -49,9 +49,16 @@ data class TapKeyDef(
     val dirText: Map<kbd.stroke.geom.Way, String> = emptyMap(),
     /** Rows the key takes from [row] down (FSS#105): 2 for ↵, 1 for every other key. */
     val rowSpan: Int = 1,
+    /**
+     * The [dirJamo] are drawn but never typed (FSS#165, LLD-05A §3.6): the QWERTY keys of
+     * [TapLayouts.QWERTY_HANGUL_HINTS] in password fields. A diagonal then types the tap; the key stays 8-way
+     * ([eightWay]), so the ↖ and ↗ that show the jamo are not judged as ↑ (the capital) or ← → (a symbol).
+     */
+    val hintOnly: Boolean = false,
 ) {
     init {
         require(rowSpan >= 1) { "$id rowSpan $rowSpan" }
+        require(!hintOnly || kind == TapKeyKind.QWERTY_LETTER) { "$id hintOnly on $kind" }
     }
 
     /**

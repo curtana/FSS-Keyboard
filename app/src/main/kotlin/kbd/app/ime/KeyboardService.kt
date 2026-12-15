@@ -269,7 +269,7 @@ class KeyboardService : InputMethodService() {
         tapView = null
         if (!::root.isInitialized) return
         if (mode == InputMode.GRAFFITI) root.enableGuide(templates, feedback) else root.disableGuide()   // FR-GRF-09
-        val tapLayout = QwertyHangul.layout(mode, f)   // numeric-like fields: no Hangul on QWERTY, no English on Dubeolsik (FR-CMN-04, FR-TAP-01c ③, 02h ③)
+        val tapLayout = QwertyHangul.layout(mode, f)   // numeric-like fields: no Hangul to type on QWERTY (passwords: drawn only, FSS#165), no English on Dubeolsik (FR-CMN-04, FR-TAP-01c ③, 02h ③)
         if (tapLayout != null) {
             val view = TapKeyboardView(this, dispatcher, guard, feedback)
             view.setLayout(tapLayout, thresholds, settings.rowHeightDp)

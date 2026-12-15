@@ -31,8 +31,8 @@ import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 
 /**
- * LLD-11 §7.13 QS-01..QS-03: `KeyboardService` with the Hangul QWERTY (FSS#157, LLD-08 §3.3, LLD-12 §13-14) — the
- * layout and the composer chosen together per field, and the word suggestions over composing with the editor's real
+ * LLD-11 §7.13 QS-01..QS-04: `KeyboardService` with the Hangul QWERTY (FSS#157, LLD-08 §3.3, LLD-12 §13-14) — the
+ * layout and the composer chosen together per field (QS-04: the password fields' Hangul drawn only, FSS#165), and the word suggestions over composing with the editor's real
  * cursor notices (composing span included). The connection keeps committed and composing text like an editor.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -163,15 +163,53 @@ class KeyboardServiceQwertyHangulTest {
         while (service.modes.current != InputMode.QWERTY) service.dispatcher.onModeKey()
         assertSame(TapLayouts.QWERTY, service.tapView!!.tapLayout)
         assertNull(service.dispatcher.composer)
-        // A password text field is numeric-like too.
+        // A password text field is numeric-like too: no composer, but the Hangul drawn only (FSS#165, 0.74 new
+        // expectation — QS-04).
         service.onStartInputView(field(InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD), false)
         while (service.modes.current != InputMode.QWERTY) service.dispatcher.onModeKey()
-        assertSame(TapLayouts.QWERTY, service.tapView!!.tapLayout)
+        assertSame(TapLayouts.QWERTY_HANGUL_HINTS, service.tapView!!.tapLayout)
         assertNull(service.dispatcher.composer)
         // Back to an ordinary field: both come back.
         show()
         assertSame(TapLayouts.QWERTY_HANGUL, service.tapView!!.tapLayout)
         assertEquals(ComposePolicy.DUBEOLSIK, service.dispatcher.composer!!.policy)
+    }
+
+    @Test
+    fun `QS-04 password fields - the four variations show the Hangul QWERTY drawn only, a diagonal types the letter, no suggestions`() {
+        start(wordSuggest = true)
+        val variations = listOf(
+            InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD,
+            InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,
+            InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD,
+            InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD,
+        )
+        val hl = TapLayouts.QWERTY_HANGUL_HINTS
+        for (type in variations) {
+            show(type)
+            assertSame("$type", hl, service.tapView!!.tapLayout)
+            assertNull("$type", service.dispatcher.composer)
+            assertEquals("$type", false, service.suggestion.active)   // FSS#161 as before
+            val before = committed.length
+            for ((id, way) in listOf("r" to Diag.UP_LEFT, "r" to Diag.UP_RIGHT, "k" to Diag.UP_LEFT)) {
+                val k = hl.keys.single { it.id == id }
+                val g = TapGesture.Exit(way)
+                service.dispatcher.onTapResult(k, TapKeyResolver.resolve(k, g), g)
+                notifyCursor()
+            }
+            assertEquals("$type", "rrk", committed.substring(before))
+            assertEquals("$type", "", composing)
+        }
+        // Number, phone and date fields: the QWERTY without Hangul, as before.
+        for (type in listOf(InputType.TYPE_CLASS_NUMBER, InputType.TYPE_CLASS_PHONE, InputType.TYPE_CLASS_DATETIME)) {
+            show(type)
+            assertSame("$type", TapLayouts.QWERTY, service.tapView!!.tapLayout)
+        }
+        // An ordinary field: the Hangul QWERTY, ↖ composes.
+        show()
+        assertSame(TapLayouts.QWERTY_HANGUL, service.tapView!!.tapLayout)
+        jamo("r")
+        assertEquals("ㄱ", composing)
     }
 
     @Test

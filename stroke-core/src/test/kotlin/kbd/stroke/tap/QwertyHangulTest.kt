@@ -15,12 +15,14 @@ import kbd.stroke.threshold.ThresholdDefaults
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * LLD-11 §5.11 QH-01..QH-09: the Dubeolsik jamo on the QWERTY keys (FSS#157, SRS FR-TAP-01c, LLD-05A §3.6) — the two
- * QWERTY layouts, the 8-way judgement from the data, the outputs, the hints and the chord keys.
+ * LLD-11 §5.11 QH-01..QH-10: the Dubeolsik jamo on the QWERTY keys (FSS#157, SRS FR-TAP-01c, LLD-05A §3.6) — the
+ * QWERTY layouts, the 8-way judgement from the data, the outputs, the hints and the chord keys; QH-09 and QH-10 the
+ * password fields' QWERTY with the Hangul drawn only (FSS#165).
  */
 class QwertyHangulTest {
 
@@ -157,5 +159,57 @@ class QwertyHangulTest {
         }
         assertEquals(ChordStroke(ChordKey.R, shift = true), ChordKeys.ofTap("r", TapGesture.Exit(Dir.UP)))
         assertEquals(ChordStroke(ChordKey.F, shift = false), ChordKeys.ofTap("f", TapGesture.Exit(Diag.UP_LEFT)))   // ㄹ ↖, as before
+    }
+
+    private val hints = TapLayouts.QWERTY_HANGUL_HINTS
+
+    @Test
+    fun `QH-09 the hint-only QWERTY is the Hangul QWERTY with its letter keys hint-only - the same jamo, hints, colour and 8 ways`() {
+        assertEquals("QWERTY_HANGUL_HINTS", hints.name)
+        assertEquals(hangul.rows, hints.rows)
+        assertEquals(hangul.keys.size, hints.keys.size)
+        for (i in hangul.keys.indices) {
+            val h = hangul.keys[i]
+            val k = hints.keys[i]
+            assertEquals("$i", h.kind == TapKeyKind.QWERTY_LETTER, k.hintOnly)
+            assertEquals("$i", h, k.copy(hintOnly = false))
+            assertEquals(h.id, h.eightWay, k.eightWay)
+            // Drawn the same: the jamo in the upper corners, in the Hangul colour (FR-TAP-01c ⑤).
+            assertEquals(h.id, TapKeyResolver.edgeHints(h), TapKeyResolver.edgeHints(k))
+            if (h.kind != TapKeyKind.FUNCTION) for (w in WAYS) {
+                assertEquals("${h.id} $w", TapKeyResolver.isOtherScriptHint(h, w), TapKeyResolver.isOtherScriptHint(k, w))
+            }
+        }
+        assertEquals(26, hints.keys.count { it.eightWay })
+        assertEquals(mapOf(Dir.UP to "R", Diag.UP_LEFT to "ㄱ", Diag.UP_RIGHT to "ㄲ"), TapKeyResolver.edgeHints(hints.key("r")))
+        // While Ctrl or Alt is on it is drawn as the QWERTY without Hangul, like the Hangul QWERTY (FR-TAP-01c ⑥).
+        assertSame(plain, TapLayouts.shown(hints, chordOn = true))
+        assertSame(hints, TapLayouts.shown(hints, chordOn = false))
+        // Only a QWERTY letter key can be hint-only.
+        assertThrows(IllegalArgumentException::class.java) { TapLayouts.DUBEOLSIK.key("f").copy(hintOnly = true) }
+        assertThrows(IllegalArgumentException::class.java) { plain.key("1").copy(hintOnly = true) }
+    }
+
+    @Test
+    fun `QH-10 on the hint-only QWERTY every diagonal types the tap - r up-left = r, no jamo - the rest as on the QWERTY`() {
+        fun h(id: String, g: TapGesture) = TapKeyResolver.resolve(hints.key(id), g)
+        assertEquals(t("r"), h("r", TapGesture.Exit(Diag.UP_LEFT)))
+        assertEquals(t("r"), h("r", TapGesture.Exit(Diag.UP_RIGHT)))
+        assertEquals(t("p"), h("p", TapGesture.ExitReturn(Diag.UP_RIGHT)))
+        assertEquals(t("c"), h("c", TapGesture.Rub(Diag.UP_LEFT)))
+        val all = listOf(TapGesture.Tap) +
+            WAYS.flatMap { listOf(TapGesture.Exit(it), TapGesture.ExitReturn(it), TapGesture.Rub(it)) }
+        for (k in letters(hints)) for (g in all) {
+            val out = TapKeyResolver.resolve(k, g)
+            assertEquals("${k.id} $g", null, out.jamo)
+            val diagonal = (g as? TapGesture.Exit)?.dir is Diag || (g as? TapGesture.ExitReturn)?.dir is Diag ||
+                (g as? TapGesture.Rub)?.dir is Diag
+            // A diagonal is the tap; everything else is the QWERTY without Hangul's (↑ capital, i ← [, rubs).
+            val expect = if (diagonal) TapKeyResolver.resolve(plain.key(k.id), TapGesture.Tap) else TapKeyResolver.resolve(plain.key(k.id), g)
+            assertEquals("${k.id} $g", expect, out)
+            if (diagonal) assertFalse("${k.id} $g", out.errorVibe)
+        }
+        assertEquals(t("R"), h("r", TapGesture.Exit(Dir.UP)))
+        assertEquals(t("["), h("i", TapGesture.Exit(Dir.LEFT)))
     }
 }
