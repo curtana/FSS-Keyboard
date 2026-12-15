@@ -76,12 +76,20 @@ object TapLayouts {
 
     /**
      * QWERTY with the Hangul drawn only (owner, FSS#165, SRS FR-TAP-01c ③): [QWERTY_HANGUL] with every letter key
-     * [TapKeyDef.hintOnly] — the same jamo in the same corners and colour, the same 8-way judging, but ↖ and ↗ type the
-     * tap's small letter, so no Hangul goes into a password. For password fields, which have no composer.
+     * [TapKeyDef.hintOnly] — the same jamo in the same corners and colour, the same 8-way judging — and no Hangul typed:
+     * ↖ (the tap jamo) types the key's tap, the small letter, and ↗ where it shows a shift jamo types the key's ↑, the
+     * capital, as Shift would on a keyboard (q w e r t o p: ㅃ → Q). Computed through the resolver into
+     * [TapKeyDef.dirText], never written by hand; an ↗ without a jamo stays empty = the tap. For password fields, which
+     * have no composer.
      */
     val QWERTY_HANGUL_HINTS: TapLayout = TapLayout(
         "QWERTY_HANGUL_HINTS", QWERTY_HANGUL.rows,
-        QWERTY_HANGUL.keys.map { if (it.kind == TapKeyKind.QWERTY_LETTER) it.copy(hintOnly = true) else it },
+        QWERTY_HANGUL.keys.map { k ->
+            if (k.kind != TapKeyKind.QWERTY_LETTER) return@map k
+            fun typed(g: TapGesture) = requireNotNull(TapKeyResolver.resolve(k, g).text) { k.id }
+            val english = mapOf<Way, TapGesture>(Diag.UP_LEFT to TapGesture.Tap, Diag.UP_RIGHT to TapGesture.Exit(Dir.UP))
+            k.copy(hintOnly = true, dirText = k.dirJamo.keys.associateWith { typed(english.getValue(it)) })
+        },
     )
 
     /** The QWERTY layout of a field: with Hangul or without (FSS#157, one decision with the composer — LLD-08 §3.3). */

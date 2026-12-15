@@ -77,8 +77,8 @@ object TapKeyResolver {
      * [kbd.stroke.layout.TapLayouts.QWERTY_HANGUL] takes this way too (r ↖ ㄱ, y ↗ = y, FSS#157), and a Dubeolsik key of
      * [kbd.stroke.layout.TapLayouts.DUBEOLSIK_LATIN] (ㄹ ↖ f, ㄹ ↗ F, ㅗ ↘ ㅙ, ㄹ ↙ = ㄹ, FSS#160). A key has a jamo or a
      * letter in one direction, never both. Keys without diagonals are never judged diagonally, but a caller passing one
-     * (Ctrl·Alt with QWERTY f for ㄹ, FR-TAP-02e ⑧) gets the tap as well, and so does a [TapKeyDef.hintOnly] key, whose
-     * jamo are only drawn (password fields, FSS#165: r ↖ = r).
+     * (Ctrl·Alt with QWERTY f for ㄹ, FR-TAP-02e ⑧) gets the tap as well. A [TapKeyDef.hintOnly] key's jamo are only
+     * drawn: its letter comes instead (password fields, FSS#165: r ↖ = r, r ↗ = R, y ↗ = y).
      */
     private fun diagonal(key: TapKeyDef, d: Diag): TapOutput =
         key.dirJamo[d]?.takeUnless { key.hintOnly }?.let(::jamo) ?: key.dirText[d]?.let(::text)

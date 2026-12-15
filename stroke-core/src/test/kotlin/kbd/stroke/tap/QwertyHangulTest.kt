@@ -172,7 +172,7 @@ class QwertyHangulTest {
             val h = hangul.keys[i]
             val k = hints.keys[i]
             assertEquals("$i", h.kind == TapKeyKind.QWERTY_LETTER, k.hintOnly)
-            assertEquals("$i", h, k.copy(hintOnly = false))
+            assertEquals("$i", h, k.copy(hintOnly = false, dirText = emptyMap()))
             assertEquals(h.id, h.eightWay, k.eightWay)
             // Drawn the same: the jamo in the upper corners, in the Hangul colour (FR-TAP-01c ⑤).
             assertEquals(h.id, TapKeyResolver.edgeHints(h), TapKeyResolver.edgeHints(k))
@@ -182,6 +182,16 @@ class QwertyHangulTest {
         }
         assertEquals(26, hints.keys.count { it.eightWay })
         assertEquals(mapOf(Dir.UP to "R", Diag.UP_LEFT to "ㄱ", Diag.UP_RIGHT to "ㄲ"), TapKeyResolver.edgeHints(hints.key("r")))
+        // The English of each shown jamo, computed again (owner FSS#165): ↖ = the small letter, ↗ = the capital, only
+        // where the Hangul QWERTY has a jamo (q w e r t o p for ↗).
+        for (k in letters(hints)) {
+            val expect = buildMap<Way, String> {
+                put(Diag.UP_LEFT, k.label)
+                if (Diag.UP_RIGHT in k.dirJamo) put(Diag.UP_RIGHT, k.label.uppercase())
+            }
+            assertEquals(k.id, expect, k.dirText)
+        }
+        assertEquals("qwertop", letters(hints).filter { Diag.UP_RIGHT in it.dirText }.joinToString("") { it.id })
         // While Ctrl or Alt is on it is drawn as the QWERTY without Hangul, like the Hangul QWERTY (FR-TAP-01c ⑥).
         assertSame(plain, TapLayouts.shown(hints, chordOn = true))
         assertSame(hints, TapLayouts.shown(hints, chordOn = false))
@@ -191,23 +201,37 @@ class QwertyHangulTest {
     }
 
     @Test
-    fun `QH-10 on the hint-only QWERTY every diagonal types the tap - r up-left = r, no jamo - the rest as on the QWERTY`() {
+    fun `QH-10 hint-only QWERTY - up-left types the small letter, a shown up-right the capital, never a jamo - the rest as on the QWERTY`() {
         fun h(id: String, g: TapGesture) = TapKeyResolver.resolve(hints.key(id), g)
         assertEquals(t("r"), h("r", TapGesture.Exit(Diag.UP_LEFT)))
-        assertEquals(t("r"), h("r", TapGesture.Exit(Diag.UP_RIGHT)))
-        assertEquals(t("p"), h("p", TapGesture.ExitReturn(Diag.UP_RIGHT)))
+        assertEquals(t("R"), h("r", TapGesture.Exit(Diag.UP_RIGHT)))   // ㄲ is Shift + r
+        assertEquals(t("P"), h("p", TapGesture.ExitReturn(Diag.UP_RIGHT)))   // ㅖ
+        assertEquals(t("Q"), h("q", TapGesture.Rub(Diag.UP_RIGHT)))   // ㅃ
         assertEquals(t("c"), h("c", TapGesture.Rub(Diag.UP_LEFT)))
+        assertEquals(t("y"), h("y", TapGesture.Exit(Diag.UP_RIGHT)))   // no shift jamo shown: the tap
+        assertEquals(t("r"), h("r", TapGesture.Exit(Diag.DOWN_LEFT)))
+        assertEquals(t("r"), h("r", TapGesture.Exit(Diag.DOWN_RIGHT)))
         val all = listOf(TapGesture.Tap) +
             WAYS.flatMap { listOf(TapGesture.Exit(it), TapGesture.ExitReturn(it), TapGesture.Rub(it)) }
         for (k in letters(hints)) for (g in all) {
             val out = TapKeyResolver.resolve(k, g)
             assertEquals("${k.id} $g", null, out.jamo)
-            val diagonal = (g as? TapGesture.Exit)?.dir is Diag || (g as? TapGesture.ExitReturn)?.dir is Diag ||
-                (g as? TapGesture.Rub)?.dir is Diag
-            // A diagonal is the tap; everything else is the QWERTY without Hangul's (↑ capital, i ← [, rubs).
-            val expect = if (diagonal) TapKeyResolver.resolve(plain.key(k.id), TapGesture.Tap) else TapKeyResolver.resolve(plain.key(k.id), g)
+            val way = when (g) {
+                is TapGesture.Exit -> g.dir
+                is TapGesture.ExitReturn -> g.dir
+                is TapGesture.Rub -> g.dir
+                else -> null
+            }
+            val p = plain.key(k.id)
+            // A diagonal: ↗ with a shift jamo = the capital (the QWERTY's ↑), every other diagonal = the tap.
+            // Everything else is the QWERTY without Hangul's (↑ capital, i ← [, rubs).
+            val expect = when {
+                way == Diag.UP_RIGHT && k.id in "qwertop" -> TapKeyResolver.resolve(p, TapGesture.Exit(Dir.UP))
+                way is Diag -> TapKeyResolver.resolve(p, TapGesture.Tap)
+                else -> TapKeyResolver.resolve(p, g)
+            }
             assertEquals("${k.id} $g", expect, out)
-            if (diagonal) assertFalse("${k.id} $g", out.errorVibe)
+            if (way is Diag) assertFalse("${k.id} $g", out.errorVibe)
         }
         assertEquals(t("R"), h("r", TapGesture.Exit(Dir.UP)))
         assertEquals(t("["), h("i", TapGesture.Exit(Dir.LEFT)))

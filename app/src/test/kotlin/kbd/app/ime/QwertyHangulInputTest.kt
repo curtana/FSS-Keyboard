@@ -264,7 +264,7 @@ class QwertyHangulInputTest {
     }
 
     @Test
-    fun `QI-13 password fields - the Hangul drawn only, no composer, a diagonal types the letter - other fields as before`() {
+    fun `QI-13 password fields - the Hangul drawn only, no composer, up-left the small letter, up-right the capital - other fields as before`() {
         // The four password variations, from the editor's input type (FieldInfo.from, class and variation together).
         val passwords = listOf(0x01 or 0x80, 0x01 or 0x90, 0x01 or 0xE0, 0x02 or 0x10).map { FieldInfo.from(it, 0) }
         for (f in passwords) {
@@ -286,7 +286,8 @@ class QwertyHangulInputTest {
         }
         assertFalse(QwertyHangul.hintsOnly(InputMode.QWERTY, text))
         assertSame(TapLayouts.QWERTY_HANGUL, QwertyHangul.layout(InputMode.QWERTY, text))
-        // Typing in a password field: ↖ ↗ type the key's letter at once, no composing; ↑ is still the capital.
+        // Typing in a password field (owner FSS#165): ↖ = the small letter, ↗ with a shift jamo = the capital, at once,
+        // no composing; an ↗ without one is the tap; ↑ is still the capital.
         val e = ComposeEditor()
         val dd = InputDispatcher(ModeController(InputMode.entries.toList(), InputMode.QWERTY), ComposingController(e), noFeedback) {}
         dd.composer = QwertyHangul.composer(InputMode.QWERTY, password)
@@ -297,7 +298,9 @@ class QwertyHangulInputTest {
         go("k", TapGesture.ExitReturn(Diag.UP_LEFT))
         go("c", TapGesture.Rub(Diag.UP_LEFT))
         go("a", TapGesture.Exit(Dir.UP))
-        assertEquals(listOf("commit(r)", "commit(r)", "commit(k)", "commit(c)", "commit(A)"), e.calls)
+        go("y", TapGesture.Exit(Diag.UP_RIGHT))
+        go("p", TapGesture.ExitReturn(Diag.UP_RIGHT))
+        assertEquals(listOf("commit(r)", "commit(R)", "commit(k)", "commit(c)", "commit(A)", "commit(y)", "commit(P)"), e.calls)
         assertEquals("", e.composing)
     }
 

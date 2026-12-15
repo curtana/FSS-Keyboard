@@ -176,7 +176,7 @@ class KeyboardServiceQwertyHangulTest {
     }
 
     @Test
-    fun `QS-04 password fields - the four variations show the Hangul QWERTY drawn only, a diagonal types the letter, no suggestions`() {
+    fun `QS-04 password fields - the four variations show the Hangul QWERTY drawn only, up-left small, up-right capital, no suggestions`() {
         start(wordSuggest = true)
         val variations = listOf(
             InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD,
@@ -197,7 +197,7 @@ class KeyboardServiceQwertyHangulTest {
                 service.dispatcher.onTapResult(k, TapKeyResolver.resolve(k, g), g)
                 notifyCursor()
             }
-            assertEquals("$type", "rrk", committed.substring(before))
+            assertEquals("$type", "rRk", committed.substring(before))   // ↗ ㄲ = Shift + r
             assertEquals("$type", "", composing)
         }
         // Number, phone and date fields: the QWERTY without Hangul, as before.

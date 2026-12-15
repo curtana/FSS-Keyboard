@@ -43,7 +43,9 @@ data class TapKeyDef(
     val dirJamo: Map<kbd.stroke.geom.Way, Char> = emptyMap(),
     /**
      * Letter keys with a letter of the other script only (FSS#160, LLD-05A §3.7): the text each direction types — on the
-     * Dubeolsik keys of [TapLayouts.DUBEOLSIK_LATIN] ↖ and ↗, the English small and capital letter of the same place.
+     * Dubeolsik keys of [TapLayouts.DUBEOLSIK_LATIN] ↖ and ↗, the English small and capital letter of the same place;
+     * on the QWERTY keys of [TapLayouts.QWERTY_HANGUL_HINTS] (FSS#165) what the Dubeolsik key of the same place types
+     * in English: ↖ the small letter (its tap), ↗ the capital where a shift jamo is shown (its Shift).
      * Kept apart from [dirJamo]: a letter is committed text, never a jamo for the composer.
      */
     val dirText: Map<kbd.stroke.geom.Way, String> = emptyMap(),
@@ -51,8 +53,8 @@ data class TapKeyDef(
     val rowSpan: Int = 1,
     /**
      * The [dirJamo] are drawn but never typed (FSS#165, LLD-05A §3.6): the QWERTY keys of
-     * [TapLayouts.QWERTY_HANGUL_HINTS] in password fields. A diagonal then types the tap; the key stays 8-way
-     * ([eightWay]), so the ↖ and ↗ that show the jamo are not judged as ↑ (the capital) or ← → (a symbol).
+     * [TapLayouts.QWERTY_HANGUL_HINTS] in password fields. A diagonal then types its [dirText] letter, else the tap; the
+     * key stays 8-way ([eightWay]), so the ↖ and ↗ that show the jamo are not judged as ↑ or ← → (a symbol).
      */
     val hintOnly: Boolean = false,
 ) {
