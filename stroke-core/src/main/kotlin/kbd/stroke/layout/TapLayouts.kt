@@ -136,8 +136,9 @@ object TapLayouts {
      * as QWERTY — labels, edge hints and screen reader names — since its keys then send the QWERTY key of their place
      * (FR-TAP-16 ③). Since FSS#157 (FR-TAP-01c ⑥, OD-4) [QWERTY_HANGUL] is drawn as [QWERTY] too: its diagonals then
      * send the tap's key, so the Hangul hints go; since FSS#160 (FR-TAP-02h ⑥) [DUBEOLSIK_LATIN] as well, its English
-     * hints going with it, and since FSS#165 [QWERTY_HANGUL_HINTS]. Only the drawing: touch, keys sent and composing stay [layout]'s. The layouts share key
-     * order, ids and places (TL-13), so key i of the result is drawn where key i of [layout] is.
+     * hints going with it, and since FSS#165 [QWERTY_HANGUL_HINTS]. Only the drawing: touch, keys sent and composing
+     * stay [layout]'s. The layouts share key order, ids and places (TL-13), so key i of the result is drawn where key i
+     * of [layout] is.
      */
     fun shown(layout: TapLayout, chordOn: Boolean): TapLayout =
         if (chordOn && (layout === DUBEOLSIK || layout === DUBEOLSIK_LATIN || layout === QWERTY_HANGUL ||
